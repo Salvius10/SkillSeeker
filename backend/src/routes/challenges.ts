@@ -159,7 +159,7 @@ router.post('/', requireAuth, requireAdmin, async (req: Request, res: Response) 
     .insert({ title, description, acceptance_criteria, output_format, notes: notes || '', category, points: ptsResult.value, due_date, priority: priority || 'normal', status: status || 'open', created_by: req.user!.id, allowed_submission_types })
     .select()
     .single();
-  if (error) { console.error('[challenges.POST]', error); res.status(500).json({ error: 'Could not create challenge' }); return; }
+  if (error) { console.error('[challenges.POST]', JSON.stringify(error)); res.status(500).json({ error: 'Could not create challenge', debug: error.message }); return; }
 
   await supabase.from('news_posts').insert({
     title: `New Challenge: ${data.title}`,
