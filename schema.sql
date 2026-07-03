@@ -182,3 +182,9 @@ drop index if exists idx_picks_challenge_solo;
 -- Null/empty means "not set" — treated as all types allowed, so existing
 -- challenges created before this feature keep working unchanged.
 alter table challenges add column if not exists allowed_submission_types text[];
+
+-- Fields captured by the Create Challenge form (backend/src/routes/challenges.ts
+-- POST /) that were never added to the base table definition above.
+alter table challenges add column if not exists acceptance_criteria text not null default '';
+alter table challenges add column if not exists output_format text not null default '';
+alter table challenges add column if not exists notes text not null default '';
