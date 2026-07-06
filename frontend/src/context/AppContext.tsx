@@ -8,15 +8,31 @@ interface AppCtx {
   pendingReviewCount: number;
   clearUnread: () => void;
   decrementPending: () => void;
+  viewAsEmployee: boolean;
+  setViewAsEmployee: (v: boolean) => void;
 }
 
 const Ctx = createContext<AppCtx>(null!);
 export const useAppContext = () => useContext(Ctx);
 
+const VIEW_AS_EMPLOYEE_KEY = 'ss_view_as_employee';
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const { user, token } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingReviewCount, setPendingReviewCount] = useState(0);
+  const [viewAsEmployee, setViewAsEmployeeState] = useState(
+    () => sessionStorage.getItem(VIEW_AS_EMPLOYEE_KEY) === 'true'
+  );
+
+  const setViewAsEmployee = (v: boolean) => {
+    setViewAsEmployeeState(v);
+    sessionStorage.setItem(VIEW_AS_EMPLOYEE_KEY, String(v));
+  };
+
+  useEffect(() => {
+    if (user && user.role !== 'admin' && viewAsEmployee) setViewAsEmployee(false);
+  }, [user]);
 
   useEffect(() => {
     if (!token) { setUnreadCount(0); return; }
@@ -43,6 +59,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       pendingReviewCount,
       clearUnread: () => setUnreadCount(0),
       decrementPending: () => setPendingReviewCount(c => Math.max(0, c - 1)),
+      viewAsEmployee,
+      setViewAsEmployee,
     }}>
       {children}
     </Ctx.Provider>

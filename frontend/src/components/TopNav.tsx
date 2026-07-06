@@ -1,6 +1,9 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Zap } from 'lucide-react';
+import { Bell, Zap, Eye } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useAppContext } from '../context/AppContext';
+
+const ADMIN_ONLY_PATHS = ['/admin/challenges', '/admin/create', '/admin/review', '/admin/analytics'];
 
 const PAGE_META: Record<string, { title: string; sub: string }> = {
   '/challenges':        { title: 'All Challenges',    sub: 'Browse and pick challenges to earn points' },
@@ -19,10 +22,21 @@ interface Props { unreadCount: number; }
 
 export default function TopNav({ unreadCount }: Props) {
   const { user } = useAuth();
+  const { viewAsEmployee, setViewAsEmployee } = useAppContext();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const meta = PAGE_META[pathname] ?? { title: 'Skill Seeker', sub: '' };
   const initials = user?.name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() ?? '?';
+  const effectiveRole = user?.role === 'admin' && viewAsEmployee ? 'employee' : user?.role;
+
+  const toggleViewAsEmployee = () => {
+    const next = !viewAsEmployee;
+    setViewAsEmployee(next);
+    if (next && ADMIN_ONLY_PATHS.includes(pathname)) navigate('/challenges');
+    if (!next && !ADMIN_ONLY_PATHS.includes(pathname) && pathname !== '/leaderboard' && pathname !== '/notifications') {
+      navigate('/admin/challenges');
+    }
+  };
 
   return (
     <div className="topnav-padding" style={{
@@ -44,7 +58,38 @@ export default function TopNav({ unreadCount }: Props) {
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {user?.role !== 'admin' && (
+        {user?.role === 'admin' && (
+          <button
+            onClick={toggleViewAsEmployee}
+            aria-label="Toggle employee view"
+            aria-pressed={viewAsEmployee}
+            title={viewAsEmployee ? 'Viewing as employee — click to return to admin view' : 'View the app as an employee sees it'}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer',
+              background: viewAsEmployee ? 'rgba(26,0,217,0.08)' : 'transparent',
+              border: '1px solid ' + (viewAsEmployee ? 'rgba(26,0,217,0.18)' : '#e7edf8'),
+              borderRadius: 20, padding: '5px 12px 5px 10px', marginRight: 2,
+              transition: 'all 0.15s',
+            }}
+          >
+            <Eye size={14} style={{ color: viewAsEmployee ? '#1a00d9' : '#9aa3b5' }} />
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: viewAsEmployee ? '#1a00d9' : '#6b7491', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+              Employee view
+            </span>
+            <span style={{
+              position: 'relative', width: 32, height: 18, borderRadius: 9, flexShrink: 0,
+              background: viewAsEmployee ? '#1a00d9' : '#d7dcec', transition: 'background 0.18s',
+            }}>
+              <span style={{
+                position: 'absolute', top: 2, left: viewAsEmployee ? 16 : 2,
+                width: 14, height: 14, borderRadius: '50%', background: '#fff',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.25)', transition: 'left 0.18s cubic-bezier(0.16,1,0.3,1)',
+              }} />
+            </span>
+          </button>
+        )}
+
+        {effectiveRole !== 'admin' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg, rgba(254,110,6,0.1) 0%, rgba(254,110,6,0.06) 100%)', border: '1px solid rgba(254,110,6,0.18)', borderRadius: 20, padding: '5px 13px', fontSize: 13, fontWeight: 700, color: '#fe6e06', fontFamily: "'JetBrains Mono', monospace", boxShadow: '0 1px 4px rgba(254,110,6,0.12)' }}>
             <Zap size={12} fill="rgba(254,110,6,0.3)" color="#fe6e06" />
             {(user?.points ?? 0).toLocaleString()} pts
