@@ -33,8 +33,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 function RequireAdmin({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const { viewAsEmployee } = useAppContext();
-  if (user?.role !== 'admin' || viewAsEmployee) return <Navigate to="/challenges" replace />;
+  if (user?.role !== 'admin') return <Navigate to="/challenges" replace />;
   return <>{children}</>;
 }
 

@@ -1,7 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { LayoutGrid, Bookmark, Newspaper, Trophy, User, Bell, Plus, CheckSquare, BarChart2, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useAppContext } from '../context/AppContext';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -76,9 +75,8 @@ function NavItem({ to, icon, label, badge, visible }: {
 
 export default function Sidebar({ unreadCount, pendingReviewCount }: Props) {
   const { user, logout } = useAuth();
-  const { viewAsEmployee } = useAppContext();
   const navigate = useNavigate();
-  const emp = user?.role === 'employee' || (user?.role === 'admin' && viewAsEmployee);
+  const emp = user?.role === 'employee';
   const initials = user?.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() ?? '??';
 
   const handleLogout = () => { logout(); navigate('/login', { replace: true }); };
