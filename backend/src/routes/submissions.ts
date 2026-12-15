@@ -261,12 +261,14 @@ router.put('/:id/review', requireAuth, requireAdmin, async (req: Request, res: R
   const challenge = sub.challenge as { title: string; points: number; category: string; priority: string };
 
   if (status === 'approved') {
-    // Count already-approved submissions to determine this person's completion rank
+    // Count other approved submissions to determine this person's completion rank.
+    // This one was just marked approved above, so it has to be left out.
     const { count: priorApprovals } = await supabase
       .from('submissions')
       .select('id', { count: 'exact', head: true })
       .eq('challenge_id', sub.challenge_id)
-      .eq('status', 'approved');
+      .eq('status', 'approved')
+      .neq('id', req.params.id);
 
     const rank = (priorApprovals ?? 0) + 1;
     const multiplier = rank === 1 ? 1 : rank === 2 ? 0.75 : rank === 3 ? 0.5 : 0.25;
