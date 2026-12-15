@@ -15,7 +15,7 @@ export interface Challenge {
   category: string;
   points: number;
   due_date: string;
-  status: 'open' | 'closed';
+  status: 'draft' | 'open' | 'closed';
   priority: 'normal' | 'urgent';
   created_by: string;
   created_at: string;

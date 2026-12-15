@@ -56,13 +56,14 @@ interface Props {
   onViewSubmissionThread: () => void;
   onClose: () => void;
   submitChallengeFn: (id: string, content: string, type: string) => Promise<void>;
+  preview?: boolean; // admin preview: same panel without the backdrop, actions shown but inactive
 }
 
 export default function ChallengeModal({
   challenge, currentUserId, isPicked, hasSubmission,
   submissionStatus, submissionId, submissionType,
   onPick, onUnpick, onJoinTeam, onSubmitSuccess, onViewSubmissionThread, onClose,
-  submitChallengeFn,
+  submitChallengeFn, preview = false,
 }: Props) {
   const [picking, setPicking] = useState(false);
   const [pickError, setPickError] = useState('');
@@ -189,8 +190,8 @@ export default function ChallengeModal({
 
   return (
     <div
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      style={{
+      onClick={(e) => { if (!preview && e.target === e.currentTarget) onClose(); }}
+      style={preview ? { width: '100%', maxWidth: 680 } : {
         position: 'fixed', inset: 0, background: 'rgba(15,0,100,0.45)', backdropFilter: 'blur(4px)',
         display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
         zIndex: 1000, padding: '32px 16px', overflowY: 'auto',
@@ -201,7 +202,7 @@ export default function ChallengeModal({
         width: '100%', maxWidth: 680, background: C.surface, borderRadius: 20,
         boxShadow: '0 24px 80px rgba(26,0,217,0.18)', overflow: 'hidden',
         animation: 'scaleIn 0.25s cubic-bezier(0.16,1,0.3,1)',
-        marginBottom: 32,
+        marginBottom: preview ? 0 : 32,
       }}>
         {/* Color bar */}
         <div style={{ height: 5, background: `linear-gradient(90deg, #0f0099, ${C.primary}, ${C.orange})` }} />
@@ -225,7 +226,7 @@ export default function ChallengeModal({
             </div>
             <h2 style={{ margin: '0 0 4px', fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.3px', lineHeight: 1.3 }}>{challenge.title}</h2>
           </div>
-          <button onClick={onClose} style={{ background: C.surfaceLow, border: 'none', borderRadius: 10, padding: 8, cursor: 'pointer', color: C.textMuted, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <button onClick={onClose} disabled={preview} aria-label="Close" style={{ background: C.surfaceLow, border: 'none', borderRadius: 10, padding: 8, cursor: 'pointer', color: C.textMuted, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <X size={18} />
           </button>
         </div>
@@ -346,7 +347,7 @@ export default function ChallengeModal({
         {/* Action buttons — always visible, outside scroll */}
         <div style={{ padding: '12px 24px', borderTop: '1px solid #f2f3ff', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {!isPicked && !hasSubmission && challenge.status === 'open' && (
-            <button onClick={handlePick} disabled={picking} style={{ background: C.primary, color: '#fff', border: 'none', borderRadius: 10, padding: '9px 20px', fontSize: 13.5, fontWeight: 700, fontFamily: C.sans, cursor: 'pointer', boxShadow: '0 2px 8px rgba(26,0,217,0.2)' }}>
+            <button onClick={handlePick} disabled={picking || preview} style={{ background: C.primary, color: '#fff', border: 'none', borderRadius: 10, padding: '9px 20px', fontSize: 13.5, fontWeight: 700, fontFamily: C.sans, cursor: 'pointer', boxShadow: '0 2px 8px rgba(26,0,217,0.2)' }}>
               {picking ? 'Picking…' : '+ Pick Challenge'}
             </button>
           )}
@@ -365,7 +366,7 @@ export default function ChallengeModal({
                 </button>
               </div>
             ) : (
-              <button onClick={() => setShowJoin(true)} style={{ background: 'transparent', color: C.textMuted, border: 'none', fontSize: 12.5, fontWeight: 600, fontFamily: C.sans, cursor: 'pointer', textDecoration: 'underline' }}>
+              <button onClick={() => setShowJoin(true)} disabled={preview} style={{ background: 'transparent', color: C.textMuted, border: 'none', fontSize: 12.5, fontWeight: 600, fontFamily: C.sans, cursor: 'pointer', textDecoration: 'underline' }}>
                 Have an invite code?
               </button>
             )

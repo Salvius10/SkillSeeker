@@ -188,3 +188,13 @@ alter table challenges add column if not exists allowed_submission_types text[];
 alter table challenges add column if not exists acceptance_criteria text not null default '';
 alter table challenges add column if not exists output_format text not null default '';
 alter table challenges add column if not exists notes text not null default '';
+
+-- Draft challenges: saved by an admin, hidden from employees until published.
+alter table challenges drop constraint if exists challenges_status_check;
+alter table challenges add constraint challenges_status_check
+  check (status in ('draft', 'open', 'closed'));
+
+-- Points actually awarded on approval (after rank multiplier). Written by
+-- PUT /submissions/:id/review and read by leaderboard, profile and analytics,
+-- so editing a challenge's points never changes past awards.
+alter table submissions add column if not exists points_awarded integer;

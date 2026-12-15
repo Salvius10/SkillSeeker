@@ -20,18 +20,53 @@ function validatePoints(points: unknown): { ok: true; value: number } | { ok: fa
   return { ok: true, value: n };
 }
 
+const isBlank = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
+
+// Limits that apply to drafts and published challenges alike. Only checks the fields that were sent.
+function fieldError(body: Record<string, unknown>): string | null {
+  const { title, description, allowed_submission_types: types } = body;
+  if (typeof title === 'string' && title.trim().length > MAX_TITLE) return `Title must be ${MAX_TITLE} characters or fewer`;
+  if (typeof description === 'string' && description.trim().length > MAX_DESCRIPTION) return `Description must be ${MAX_DESCRIPTION} characters or fewer`;
+  if (types !== undefined && types !== null && (!Array.isArray(types) || !types.every(t => SUBMISSION_TYPES.has(t)))) return 'Invalid submission format';
+  return null;
+}
+
+// What a challenge needs before employees can see it. Drafts skip this.
+function publishError(c: Record<string, unknown>): string | null {
+  if ([c.title, c.description, c.acceptance_criteria, c.output_format].some(isBlank) || !c.points) {
+    return 'title, description, acceptance criteria, output format and points are required';
+  }
+  if (!Array.isArray(c.allowed_submission_types) || !c.allowed_submission_types.length) return 'Select at least one allowed submission format';
+  return null;
+}
+
+// Runs once per challenge, when it first becomes visible to employees.
+async function announceChallenge(challenge: { id: string; title: string; description: string; points: number }, adminId: string) {
+  await supabase.from('news_posts').insert({
+    title: `New Challenge: ${challenge.title}`,
+    content: challenge.description,
+    points_awarded: 0,
+    user_id: adminId,
+    challenge_id: challenge.id,
+  });
+  await notifyAllEmployees('new_challenge', `New challenge available: ${challenge.title} · ${challenge.points} pts`);
+}
+
 router.get('/', requireAuth, async (req: Request, res: Response) => {
-  const { filter, minPoints, category } = req.query;
+  const { filter, minPoints, category, includeDrafts } = req.query;
 
   let query = supabase
     .from('challenges')
     .select(`*, entry_count:submissions!challenge_id(count), creator:users!created_by(name)`)
     .order('created_at', { ascending: false });
 
+  // Drafts stay hidden unless an admin explicitly asks for them
+  if (!(includeDrafts === 'true' && req.user!.role === 'admin')) query = query.neq('status', 'draft');
+
   const minPtsNum = Number(minPoints);
   if (minPoints && Number.isFinite(minPtsNum)) query = query.gte('points', minPtsNum);
   if (category) query = query.eq('category', String(category).slice(0, MAX_CATEGORY));
-  if (filter === 'urgent') query = query.eq('priority', 'urgent');
+  if (filter === 'urgent') query = query.eq('priority', 'urgent').eq('status', 'open');
   else if (filter === 'open') query = query.eq('status', 'open');
   else if (filter === 'closed') query = query.eq('status', 'closed');
 
@@ -136,42 +171,50 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
 
 router.post('/', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   const { title, description, acceptance_criteria, output_format, notes, category, points, due_date, priority, status, allowed_submission_types } = req.body;
-  if (!title || !description || !acceptance_criteria || !output_format || !points) {
-    res.status(400).json({ error: 'title, description, acceptance criteria, output format and points are required' });
-    return;
-  }
-  if (typeof title === 'string' && title.trim().length > MAX_TITLE) {
-    res.status(400).json({ error: `Title must be ${MAX_TITLE} characters or fewer` }); return;
-  }
-  if (typeof description === 'string' && description.trim().length > MAX_DESCRIPTION) {
-    res.status(400).json({ error: `Description must be ${MAX_DESCRIPTION} characters or fewer` }); return;
-  }
-  if (!Array.isArray(allowed_submission_types) || !allowed_submission_types.length || !allowed_submission_types.every((t: unknown) => SUBMISSION_TYPES.has(t as string))) {
-    res.status(400).json({ error: 'Select at least one allowed submission format' });
-    return;
-  }
+  const isDraft = status === 'draft';
 
-  const ptsResult = validatePoints(points);
-  if (!ptsResult.ok) { res.status(400).json({ error: ptsResult.error }); return; }
+  const invalid = fieldError(req.body) ?? (isDraft ? null : publishError(req.body));
+  if (invalid) { res.status(400).json({ error: invalid }); return; }
+
+  // A draft without points is stored as 0; publishing requires a real value
+  let pointsValue = 0;
+  if (!isDraft || !isBlank(points)) {
+    const ptsResult = validatePoints(points);
+    if (!ptsResult.ok) { res.status(400).json({ error: ptsResult.error }); return; }
+    pointsValue = ptsResult.value;
+  }
 
   const { data, error } = await supabase
     .from('challenges')
-    .insert({ title, description, acceptance_criteria, output_format, notes: notes || '', category, points: ptsResult.value, due_date, priority: priority || 'normal', status: status || 'open', created_by: req.user!.id, allowed_submission_types })
+    .insert({
+      title: title ?? '',
+      description: description ?? '',
+      acceptance_criteria: acceptance_criteria ?? '',
+      output_format: output_format ?? '',
+      notes: notes || '',
+      category: category || undefined,
+      points: pointsValue,
+      due_date: due_date || null,
+      priority: priority || 'normal',
+      status: status || 'open',
+      created_by: req.user!.id,
+      allowed_submission_types: allowed_submission_types ?? [],
+    })
     .select()
     .single();
-  if (error) { console.error('[challenges.POST]', JSON.stringify(error)); res.status(500).json({ error: 'Could not create challenge', debug: error.message }); return; }
+  if (error) { console.error('[challenges.POST]', JSON.stringify(error)); res.status(500).json({ error: isDraft ? 'Could not save draft' : 'Could not create challenge', debug: error.message }); return; }
 
-  await supabase.from('news_posts').insert({
-    title: `New Challenge: ${data.title}`,
-    content: data.description,
-    points_awarded: 0,
-    user_id: req.user!.id,
-    challenge_id: data.id,
-  });
-
-  await notifyAllEmployees('new_challenge', `New challenge available: ${data.title} · ${data.points} pts`);
+  if (!isDraft) await announceChallenge(data, req.user!.id);
 
   res.status(201).json(data);
+});
+
+// Single challenge, used to reopen a draft in the create form
+router.get('/:id', requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  const { data, error } = await supabase.from('challenges').select('*').eq('id', req.params.id).maybeSingle();
+  if (error) { console.error('[challenges.GET one]', error); res.status(500).json({ error: 'Could not load challenge' }); return; }
+  if (!data) { res.status(404).json({ error: 'Challenge not found' }); return; }
+  res.json(data);
 });
 
 router.get('/:id/comments', requireAuth, async (req: Request, res: Response) => {
@@ -227,31 +270,58 @@ router.post('/:id/comments/:commentId/like', requireAuth, async (req: Request, r
 router.put('/:id', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   const { title, description, acceptance_criteria, output_format, notes, category, points, due_date, priority, status, allowed_submission_types } = req.body;
 
-  if (title !== undefined && typeof title === 'string' && title.trim().length > MAX_TITLE) {
-    res.status(400).json({ error: `Title must be ${MAX_TITLE} characters or fewer` }); return;
-  }
-  if (description !== undefined && typeof description === 'string' && description.trim().length > MAX_DESCRIPTION) {
-    res.status(400).json({ error: `Description must be ${MAX_DESCRIPTION} characters or fewer` }); return;
-  }
-  if (allowed_submission_types !== undefined && (!Array.isArray(allowed_submission_types) || !allowed_submission_types.length || !allowed_submission_types.every((t: unknown) => SUBMISSION_TYPES.has(t as string)))) {
-    res.status(400).json({ error: 'Select at least one allowed submission format' });
-    return;
+  const { data: existing, error: loadErr } = await supabase.from('challenges').select('*').eq('id', req.params.id).maybeSingle();
+  if (loadErr) { console.error('[challenges.PUT load]', loadErr); res.status(500).json({ error: 'Could not update challenge' }); return; }
+  if (!existing) { res.status(404).json({ error: 'Challenge not found' }); return; }
+
+  const wasDraft = existing.status === 'draft';
+  const staysDraft = wasDraft && (status === undefined || status === 'draft');
+  const publishing = wasDraft && status === 'open';
+  if (wasDraft && !staysDraft && !publishing) { res.status(400).json({ error: 'A draft has to be published before it can be closed' }); return; }
+  if (!wasDraft && status === 'draft') { res.status(409).json({ error: 'This challenge is already published and cannot go back to being a draft' }); return; }
+
+  const invalid = fieldError(req.body);
+  if (invalid) { res.status(400).json({ error: invalid }); return; }
+  if (!wasDraft && allowed_submission_types !== undefined && !allowed_submission_types?.length) {
+    res.status(400).json({ error: 'Select at least one allowed submission format' }); return;
   }
 
   let validatedPoints: number | undefined;
-  if (points !== undefined && points !== null && points !== '') {
+  if (staysDraft && points !== undefined && isBlank(points)) {
+    validatedPoints = 0;
+  } else if (points !== undefined) {
     const ptsResult = validatePoints(points);
     if (!ptsResult.ok) { res.status(400).json({ error: ptsResult.error }); return; }
     validatedPoints = ptsResult.value;
   }
 
+  const changes = {
+    title, description, acceptance_criteria, output_format, notes, priority, status, allowed_submission_types,
+    category: category === undefined ? undefined : (category || 'General'),
+    points: validatedPoints,
+    due_date: due_date === undefined ? undefined : (due_date || null), // a cleared date input sends ''
+  };
+
+  if (publishing) {
+    const sent = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
+    const incomplete = publishError({ ...existing, ...sent });
+    if (incomplete) { res.status(400).json({ error: incomplete }); return; }
+  }
+
+  // Matching on the status we just read means two simultaneous publishes can't both announce the challenge.
+  // created_at moves to publish time so the challenge lists as new, not as old as its first draft.
   const { data, error } = await supabase
     .from('challenges')
-    .update({ title, description, acceptance_criteria, output_format, notes, category, points: validatedPoints, due_date, priority, status, allowed_submission_types })
+    .update(publishing ? { ...changes, created_at: new Date().toISOString() } : changes)
     .eq('id', req.params.id)
+    .eq('status', existing.status)
     .select()
-    .single();
+    .maybeSingle();
   if (error) { console.error('[challenges.PUT]', error); res.status(500).json({ error: 'Could not update challenge' }); return; }
+  if (!data) { res.status(409).json({ error: 'Someone else just changed this challenge. Refresh and try again.' }); return; }
+
+  if (publishing) await announceChallenge(data, req.user!.id);
+  if (wasDraft) { res.json(data); return; }
 
   const { data: picks } = await supabase
     .from('picks')
@@ -261,16 +331,18 @@ router.put('/:id', requireAuth, requireAdmin, async (req: Request, res: Response
   if (picks?.length) {
     let notifMsg: string;
     let notifType: string;
-    if (status === 'closed') {
+    if (data.status === 'closed' && existing.status !== 'closed') {
       notifMsg = `⚠️ Challenge closed: "${data.title}" — it is no longer accepting submissions`;
       notifType = 'challenge_closed';
     } else {
-      const changes: string[] = [];
-      if (points !== undefined) changes.push(`points changed to ${validatedPoints}`);
-      if (due_date !== undefined) changes.push('due date updated');
-      if (priority !== undefined) changes.push(`priority set to ${priority}`);
-      if (title !== undefined) changes.push('title updated');
-      notifMsg = `Challenge updated: "${data.title}"${changes.length ? ' · ' + changes.join(', ') : ''}`;
+      // The edit form sends every field, so compare with the old row to report only real changes
+      const changed: string[] = [];
+      if (data.status !== existing.status) changed.push('reopened for submissions');
+      if (data.points !== existing.points) changed.push(`points changed from ${existing.points} to ${data.points}`);
+      if (data.due_date !== existing.due_date) changed.push('due date updated');
+      if (data.priority !== existing.priority) changed.push(`priority set to ${data.priority}`);
+      if (data.title !== existing.title) changed.push('title updated');
+      notifMsg = `Challenge updated: "${data.title}"${changed.length ? ' · ' + changed.join(', ') : ''}`;
       notifType = 'challenge_updated';
     }
 

@@ -23,10 +23,10 @@ router.get('/', requireAuth, requireAdmin, async (req: Request, res: Response) =
     { data: approvedSubs },
   ] = await Promise.all([
     supabase.from('users').select('id, name, team, points').eq('role', 'employee'),
-    supabase.from('challenges').select('id, title, category, points, status'),
+    supabase.from('challenges').select('id, title, category, points, status').neq('status', 'draft'),
     supabase.from('submissions').select('user_id, challenge_id, created_at, reviewed_at, status'),
     supabase.from('submissions')
-      .select('user_id, challenge_id, created_at, reviewed_at, challenge:challenges(points, category)')
+      .select('user_id, challenge_id, created_at, reviewed_at, points_awarded, challenge:challenges(points, category)')
       .eq('status', 'approved'),
   ]);
 
@@ -54,10 +54,10 @@ router.get('/', requireAuth, requireAdmin, async (req: Request, res: Response) =
     : 0;
 
   // ── Points ────────────────────────────────────────────────────────
-  const totalPointsAwarded = (approvedSubs ?? []).reduce((sum, s) => {
-    const pts = (s.challenge as unknown as { points: number } | null)?.points ?? 0;
-    return sum + pts;
-  }, 0);
+  // Use what was actually awarded: a challenge's points can be edited after the fact.
+  const awardedPoints = (s: { points_awarded: number | null; challenge: unknown }) =>
+    s.points_awarded ?? (s.challenge as { points: number } | null)?.points ?? 0;
+  const totalPointsAwarded = (approvedSubs ?? []).reduce((sum, s) => sum + awardedPoints(s), 0);
 
   // ── Challenge stats ───────────────────────────────────────────────
   const openChallenges = (challenges ?? []).filter(c => c.status === 'open').length;
@@ -69,9 +69,8 @@ router.get('/', requireAuth, requireAdmin, async (req: Request, res: Response) =
   // ── Points by category ────────────────────────────────────────────
   const categoryMap: Record<string, number> = {};
   for (const s of approvedSubs ?? []) {
-    const cat = (s.challenge as unknown as { category: string; points: number } | null)?.category ?? 'Other';
-    const pts = (s.challenge as unknown as { category: string; points: number } | null)?.points ?? 0;
-    categoryMap[cat] = (categoryMap[cat] ?? 0) + pts;
+    const cat = (s.challenge as unknown as { category: string } | null)?.category ?? 'Other';
+    categoryMap[cat] = (categoryMap[cat] ?? 0) + awardedPoints(s);
   }
   const pointsByCategory = Object.entries(categoryMap).map(([category, points]) => ({ category, points }));
 

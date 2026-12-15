@@ -45,7 +45,7 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
   for (const s of allSubs) {
     if (s.status === 'approved' && s.challenge?.category) {
       const cat = s.challenge.category;
-      catPts[cat] = (catPts[cat] ?? 0) + (s.challenge.points ?? 0);
+      catPts[cat] = (catPts[cat] ?? 0) + (s.points_awarded ?? s.challenge.points ?? 0);
     }
   }
   const points_by_category = Object.entries(catPts)

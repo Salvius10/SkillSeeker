@@ -97,6 +97,12 @@ All routes are registered in `backend/src/index.ts`. Each route file exports an 
 
 `backend/src/lib/sseManager.ts` — singleton `Map<userId, Set<Response>>`. Call `sseManager.emit(userId, data)` after any `notifications` insert to push to connected clients. Frontend subscribes via `EventSource` at `GET /notifications/stream?token=<jwt>` (token in query param because EventSource cannot set headers).
 
+### Challenge status: draft → open ⇄ closed
+
+`challenges.status` is `'draft' | 'open' | 'closed'`. Drafts skip required-field checks, announce nothing, and are left out of `GET /challenges` unless an admin passes `includeDrafts=true`. Moving `draft → open` in `PUT /challenges/:id` validates the challenge, then creates the news post and notifies employees. A published challenge can't go back to draft. Admins resume a draft at `/admin/create?draft=<id>`, and `ChallengePreview` renders the same `ChallengeCard` and `ChallengeModal` employees see.
+
+Challenge points are editable after publishing, so report past earnings from `submissions.points_awarded`, never from `challenges.points`.
+
 ### Pick → Submit flow
 
 Employees must **Pick** a challenge (via `POST /picks`) before the Submit button appears. Picks are stored in the `picks` table. After submitting, the pick is superseded by the submission. The `Challenges` page loads picks in parallel with challenges on mount.

@@ -65,6 +65,9 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
   const { challenge_id } = req.body;
   if (!challenge_id) { res.status(400).json({ error: 'challenge_id is required' }); return; }
 
+  const { data: challenge } = await supabase.from('challenges').select('title, status').eq('id', challenge_id).maybeSingle();
+  if (!challenge || challenge.status === 'draft') { res.status(404).json({ error: 'Challenge not found' }); return; }
+
   const { data, error } = await supabase
     .from('picks')
     .insert({ challenge_id, user_id: req.user!.id })
@@ -80,8 +83,7 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
     return;
   }
 
-  const { data: challenge } = await supabase.from('challenges').select('title').eq('id', challenge_id).single();
-  await notifyAdmins('challenge_picked', `${req.user!.name} picked: ${challenge?.title ?? 'a challenge'}`);
+  await notifyAdmins('challenge_picked', `${req.user!.name} picked: ${challenge.title}`);
 
   res.status(201).json(data);
 });

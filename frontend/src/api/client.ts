@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
-import type { ChallengeTeam, MyTeamEntry, NewsComment, Notification, SubmissionMessage } from '../types';
+import type { Challenge, ChallengeTeam, MyTeamEntry, NewsComment, Notification, SubmissionMessage } from '../types';
 
 const BASE_URL = (import.meta.env.VITE_API_URL as string) || 'http://localhost:3001';
 
@@ -36,8 +36,10 @@ export const syncMe = (token: string) =>
 export const getMe = () => api.get('/auth/me').then(r => r.data);
 
 // Challenges
-export const getChallenges = (params?: { filter?: string; minPoints?: number }) =>
+export const getChallenges = (params?: { filter?: string; minPoints?: number; includeDrafts?: boolean }) =>
   api.get('/challenges', { params }).then(r => r.data);
+export const getChallenge = (id: string): Promise<Challenge> =>
+  api.get(`/challenges/${id}`).then(r => r.data);
 export const createChallenge = (body: object) =>
   api.post('/challenges', body).then(r => r.data);
 export const updateChallenge = (id: string, body: object) =>

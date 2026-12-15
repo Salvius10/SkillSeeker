@@ -14,16 +14,17 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
 
       const { data: subs, error: subsErr } = await supabase
         .from('submissions')
-        .select('user_id, challenge:challenges!challenge_id(points), user:users!user_id(name, team)')
+        .select('user_id, points_awarded, challenge:challenges!challenge_id(points), user:users!user_id(name, team)')
         .eq('status', 'approved')
         .gte('reviewed_at', monthStart);
 
       if (subsErr) { res.status(500).json({ error: subsErr.message }); return; }
 
       const monthly = new Map<string, { name: string; team: string; points: number; count: number }>();
-      type SubRow = { user_id: string; challenge: { points: number }[] | null; user: { name: string; team: string }[] | null };
+      type SubRow = { user_id: string; points_awarded: number | null; challenge: { points: number }[] | null; user: { name: string; team: string }[] | null };
       for (const s of (subs ?? []) as unknown as SubRow[]) {
-        const pts = (Array.isArray(s.challenge) ? s.challenge[0]?.points : (s.challenge as unknown as { points: number } | null)?.points) ?? 0;
+        // Prefer the recorded award: a challenge's points can be edited after the fact
+        const pts = s.points_awarded ?? (Array.isArray(s.challenge) ? s.challenge[0]?.points : (s.challenge as unknown as { points: number } | null)?.points) ?? 0;
         const userName = Array.isArray(s.user) ? s.user[0]?.name : (s.user as { name: string } | null)?.name;
         const userTeam = Array.isArray(s.user) ? s.user[0]?.team : (s.user as { team: string } | null)?.team;
         if (!monthly.has(s.user_id)) {

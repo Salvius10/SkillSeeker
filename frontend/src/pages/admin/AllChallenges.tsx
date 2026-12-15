@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { LayoutGrid, AlertTriangle, Coins, Edit2, X, Check, Trash2, Users, Crown, ChevronDown } from 'lucide-react';
 import { getChallenges, updateChallenge, deleteChallenge } from '../../api/client';
 import type { Challenge } from '../../types';
@@ -41,7 +42,14 @@ const STATUS_STYLE: Record<string, { bg: string; fg: string }> = {
   urgent: { bg: '#fee7e0', fg: '#d32f2f' },
   open:   { bg: '#eaedff', fg: C.primary },
   closed: { bg: C.surfaceLow, fg: C.textMuted },
+  draft:  { bg: '#fff3e8', fg: '#b45309' },
 };
+
+// "Urgent" only matters while a challenge is open; otherwise it would hide that it's closed or a draft.
+const statusKeyOf = (c: Challenge) => (c.status === 'open' && c.priority === 'urgent' ? 'urgent' : c.status);
+
+const GRID = 'minmax(0, 1fr) 90px 68px 76px 72px 72px 256px';
+const MAX_POINTS = 10000;
 
 const inp: React.CSSProperties = {
   height: 36,
@@ -66,6 +74,7 @@ interface EditForm {
   status: 'open' | 'closed';
   priority: 'normal' | 'urgent';
   due_date: string;
+  points: string;
 }
 
 const textarea: React.CSSProperties = {
@@ -92,22 +101,23 @@ const card: React.CSSProperties = {
 };
 
 export default function AllChallenges() {
+  const navigate = useNavigate();
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
   const [editId, setEditId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState<EditForm>({ title: '', description: '', acceptance_criteria: '', output_format: '', allowed_submission_types: [], status: 'open', priority: 'normal', due_date: '' });
+  const [editForm, setEditForm] = useState<EditForm>({ title: '', description: '', acceptance_criteria: '', output_format: '', allowed_submission_types: [], status: 'open', priority: 'normal', due_date: '', points: '' });
   const [editError, setEditError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const load = () => {
     setLoading(true);
     setLoadError('');
-    getChallenges()
+    getChallenges({ includeDrafts: true })
       .then(setChallenges)
       .catch(() => setLoadError('Failed to load challenges. Please refresh.'))
       .finally(() => setLoading(false));
@@ -117,15 +127,17 @@ export default function AllChallenges() {
 
   const startEdit = (c: Challenge) => {
     setEditId(c.id);
+    setEditError('');
     setEditForm({
       title: c.title,
       description: c.description,
       acceptance_criteria: c.acceptance_criteria,
       output_format: c.output_format,
       allowed_submission_types: c.allowed_submission_types?.length ? c.allowed_submission_types : SUBMISSION_FORMATS.map(f => f.key),
-      status: c.status,
+      status: c.status === 'closed' ? 'closed' : 'open',
       priority: c.priority,
       due_date: c.due_date ? c.due_date.slice(0, 10) : '',
+      points: String(c.points),
     });
   };
   const cancelEdit = () => setEditId(null);
@@ -138,6 +150,11 @@ export default function AllChallenges() {
     }
     if (!editForm.allowed_submission_types.length) {
       setEditError('Select at least one allowed submission format');
+      return;
+    }
+    const pts = Number(editForm.points);
+    if (!Number.isInteger(pts) || pts < 1 || pts > MAX_POINTS) {
+      setEditError(`Points must be a whole number from 1 to ${MAX_POINTS.toLocaleString()}`);
       return;
     }
     setEditError('');
@@ -155,30 +172,32 @@ export default function AllChallenges() {
 
   const confirmDelete = async (id: string) => {
     setDeleting(true);
-    setDeleteError('');
+    setActionError('');
     try {
       await deleteChallenge(id);
       setConfirmDeleteId(null);
       load();
     } catch {
-      setDeleteError('Failed to delete. Try again.');
+      setActionError('Failed to delete. Try again.');
     } finally {
       setDeleting(false);
     }
   };
 
-  const quickClose = async (id: string) => {
+  const setStatus = async (id: string, status: 'open' | 'closed') => {
+    setActionError('');
     try {
-      await updateChallenge(id, { status: 'closed' });
+      await updateChallenge(id, { status });
       load();
     } catch (e: unknown) {
-      setEditError((e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to close challenge. Try again.');
+      setActionError((e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? `Failed to ${status === 'closed' ? 'close' : 'reopen'} challenge. Try again.`);
     }
   };
 
-  const totalPts = challenges.reduce((s, c) => s + c.points, 0);
-  const open = challenges.filter(c => c.status === 'open').length;
-  const urgent = challenges.filter(c => c.priority === 'urgent').length;
+  const published = challenges.filter(c => c.status !== 'draft');
+  const totalPts = published.reduce((s, c) => s + c.points, 0);
+  const open = published.filter(c => c.status === 'open').length;
+  const urgent = published.filter(c => statusKeyOf(c) === 'urgent').length;
 
   if (loading) return (
     <div style={{ textAlign: 'center', color: C.textMuted, padding: 60 }}>
@@ -192,7 +211,7 @@ export default function AllChallenges() {
       {/* Stat tiles — uniform 4-column grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
         {[
-          { label: 'Total Challenges', val: challenges.length, color: C.primary, icon: <LayoutGrid size={18} color={C.primary} /> },
+          { label: 'Total Challenges', val: published.length, color: C.primary, icon: <LayoutGrid size={18} color={C.primary} /> },
           { label: 'Open', val: open, color: C.success, icon: <Check size={18} color={C.success} /> },
           { label: 'Urgent', val: urgent, color: C.orange, icon: <AlertTriangle size={18} color={C.orange} /> },
           { label: 'Points Pool', val: totalPts.toLocaleString(), color: '#413ff4', icon: <Coins size={18} color='#413ff4' /> },
@@ -211,7 +230,7 @@ export default function AllChallenges() {
 
       {/* Table */}
       <div style={{ ...card, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 72px 90px 90px 100px 150px', padding: '12px 20px', background: C.surfaceLow, borderBottom: '1px solid #dae2fd', fontSize: 11, fontWeight: 700, color: C.textMuted, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: C.mono }}>
+        <div style={{ display: 'grid', gridTemplateColumns: GRID, padding: '12px 20px', background: C.surfaceLow, borderBottom: '1px solid #dae2fd', fontSize: 11, fontWeight: 700, color: C.textMuted, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: C.mono }}>
           <span>Challenge</span>
           <span style={{ textAlign: 'center' }}>Status</span>
           <span style={{ textAlign: 'center' }}>Entries</span>
@@ -222,17 +241,19 @@ export default function AllChallenges() {
         </div>
 
         {challenges.map(c => {
-          const statusKey = c.priority === 'urgent' ? 'urgent' : c.status;
+          const statusKey = statusKeyOf(c);
+          const isDraft = c.status === 'draft';
           const { bg, fg } = STATUS_STYLE[statusKey] ?? { bg: C.surfaceLow, fg: C.textMuted };
           const isEditing = editId === c.id;
           const isExpanded = expandedId === c.id;
           const pickCount = c.pick_count ?? 0;
+          const openRow = () => isDraft ? navigate(`/admin/create?draft=${c.id}`) : setExpandedId(isExpanded ? null : c.id);
 
           return (
             <div key={c.id}>
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: '1fr 100px 72px 90px 90px 100px 150px',
+                gridTemplateColumns: GRID,
                 padding: '14px 20px',
                 borderBottom: (isEditing || isExpanded) ? 'none' : '1px solid #f2f3ff',
                 alignItems: 'center',
@@ -240,22 +261,23 @@ export default function AllChallenges() {
                 transition: 'background 0.15s',
               }}>
                 <div
-                  onClick={() => setExpandedId(isExpanded ? null : c.id)}
+                  onClick={openRow}
                   role="button"
                   tabIndex={0}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpandedId(isExpanded ? null : c.id); } }}
-                  style={{ cursor: 'pointer' }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRow(); } }}
+                  style={{ cursor: 'pointer', minWidth: 0, paddingRight: 12, overflowWrap: 'anywhere' }}
                 >
-                  <div style={{ fontWeight: 700, fontSize: 15, color: C.text, letterSpacing: '-0.2px' }}>{c.title}</div>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: c.title ? C.text : C.textMuted, letterSpacing: '-0.2px' }}>{c.title || 'Untitled draft'}</div>
                   <div style={{ fontSize: 11.5, color: C.textMuted, marginTop: 3, fontFamily: C.mono }}>{c.category.toUpperCase()}</div>
                 </div>
                 <span style={{ textAlign: 'center' }}>
                   <span style={{ background: bg, color: fg, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, fontFamily: C.mono, letterSpacing: '0.03em', display: 'inline-block' }}>
-                    {c.priority === 'urgent' ? 'URGENT' : c.status.toUpperCase()}
+                    {statusKey.toUpperCase()}
                   </span>
                 </span>
-                <span style={{ textAlign: 'center', color: C.textSec, fontSize: 13, fontFamily: C.mono }}>{c.entry_count ?? 0}</span>
+                <span style={{ textAlign: 'center', color: C.textSec, fontSize: 13, fontFamily: C.mono }}>{isDraft ? '—' : c.entry_count ?? 0}</span>
                 <span style={{ textAlign: 'center' }}>
+                  {isDraft ? <span style={{ color: C.textSec, fontSize: 13, fontFamily: C.mono }}>—</span> : (
                   <button
                     onClick={() => setExpandedId(isExpanded ? null : c.id)}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: isExpanded ? '#eaedff' : 'transparent', color: pickCount > 0 ? C.primary : C.textMuted, border: 'none', borderRadius: 8, padding: '4px 8px', fontSize: 12.5, fontWeight: 700, fontFamily: C.mono, cursor: 'pointer' }}
@@ -263,17 +285,18 @@ export default function AllChallenges() {
                     <Users size={12} /> {pickCount}
                     <ChevronDown size={12} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
                   </button>
+                  )}
                 </span>
-                <span style={{ textAlign: 'right', fontWeight: 800, color: C.orange, fontSize: 14, fontFamily: C.mono }}>{c.points}</span>
+                <span style={{ textAlign: 'right', fontWeight: 800, color: C.orange, fontSize: 14, fontFamily: C.mono }}>{c.points || '—'}</span>
                 <span style={{ textAlign: 'right', fontSize: 12, color: C.textMuted, fontFamily: C.mono }}>
                   {c.due_date ? new Date(c.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
                 </span>
                 <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                  <button onClick={() => isEditing ? cancelEdit() : startEdit(c)} style={{ display: 'flex', alignItems: 'center', gap: 4, background: isEditing ? C.surfaceLow : '#eaedff', color: isEditing ? C.textSec : C.primary, border: 'none', borderRadius: 8, padding: '5px 11px', fontSize: 12, fontWeight: 700, fontFamily: C.sans, cursor: 'pointer' }}>
-                    {isEditing ? <><X size={12} /> Cancel</> : <><Edit2 size={12} /> Edit</>}
+                  <button onClick={() => isDraft ? openRow() : isEditing ? cancelEdit() : startEdit(c)} style={{ display: 'flex', alignItems: 'center', gap: 4, background: isEditing ? C.surfaceLow : '#eaedff', color: isEditing ? C.textSec : C.primary, border: 'none', borderRadius: 8, padding: '5px 11px', fontSize: 12, fontWeight: 700, fontFamily: C.sans, cursor: 'pointer' }}>
+                    {isEditing ? <><X size={12} /> Cancel</> : <><Edit2 size={12} /> {isDraft ? 'Continue' : 'Edit'}</>}
                   </button>
-                  {!isEditing && c.status === 'open' && (
-                    <button onClick={() => quickClose(c.id)} style={{ background: C.surfaceLow, color: C.textSec, border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 12, fontWeight: 700, fontFamily: C.sans, cursor: 'pointer' }}>Close</button>
+                  {!isEditing && !isDraft && (
+                    <button onClick={() => setStatus(c.id, c.status === 'open' ? 'closed' : 'open')} style={{ background: C.surfaceLow, color: C.textSec, border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 12, fontWeight: 700, fontFamily: C.sans, cursor: 'pointer' }}>{c.status === 'open' ? 'Close' : 'Reopen'}</button>
                   )}
                   {!isEditing && (
                     confirmDeleteId === c.id ? (
@@ -329,9 +352,10 @@ export default function AllChallenges() {
 
               {isEditing && (
                 <div style={{ padding: '16px 20px', borderBottom: '1px solid #f2f3ff', background: '#f8f9ff', display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 130px 130px 150px', gap: 12, alignItems: 'end' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px 115px 115px 150px', gap: 12, alignItems: 'end' }}>
                     {[
                       { label: 'Title', el: <input style={inp} value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} /> },
+                      { label: 'Points', el: <input type="number" min={1} max={MAX_POINTS} style={inp} value={editForm.points} onChange={e => setEditForm(f => ({ ...f, points: e.target.value }))} /> },
                       { label: 'Status', el: <select style={sel} value={editForm.status} onChange={e => setEditForm(f => ({ ...f, status: e.target.value as 'open' | 'closed' }))}><option value="open">Open</option><option value="closed">Closed</option></select> },
                       { label: 'Priority', el: <select style={sel} value={editForm.priority} onChange={e => setEditForm(f => ({ ...f, priority: e.target.value as 'normal' | 'urgent' }))}><option value="normal">Normal</option><option value="urgent">Urgent</option></select> },
                       { label: 'Due Date', el: <input type="date" style={inp} value={editForm.due_date} onChange={e => setEditForm(f => ({ ...f, due_date: e.target.value }))} /> },
@@ -342,6 +366,9 @@ export default function AllChallenges() {
                       </div>
                     ))}
                   </div>
+                  {Number(editForm.points) !== c.points && (
+                    <div style={{ fontSize: 12.5, color: C.textMuted, marginTop: -6 }}>New points apply to submissions approved from now on. Points already awarded don't change.</div>
+                  )}
 
                   <div>
                     <div style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: C.mono, marginBottom: 4 }}>Description</div>
@@ -397,7 +424,7 @@ export default function AllChallenges() {
           );
         })}
         {loadError && <div style={{ textAlign: 'center', color: '#d32f2f', background: '#fee7e0', borderRadius: 8, padding: '12px 20px', margin: '12px 20px', fontSize: 13.5 }}>{loadError}</div>}
-        {deleteError && <div style={{ textAlign: 'center', color: '#d32f2f', background: '#fee7e0', borderRadius: 8, padding: '12px 20px', margin: '12px 20px', fontSize: 13.5 }}>{deleteError}</div>}
+        {actionError && <div role="alert" style={{ textAlign: 'center', color: '#d32f2f', background: '#fee7e0', borderRadius: 8, padding: '12px 20px', margin: '12px 20px', fontSize: 13.5 }}>{actionError}</div>}
         {!loadError && challenges.length === 0 && <div style={{ textAlign: 'center', color: C.textMuted, padding: 40, fontSize: 14 }}>No challenges yet.</div>}
       </div>
     </div>
