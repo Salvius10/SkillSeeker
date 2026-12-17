@@ -1,288 +1,127 @@
 import { useState, useEffect } from 'react';
-import { Search, Flame, SearchX } from 'lucide-react';
-import { getChallenges, submitChallenge, getMyPicks, pickChallenge, unpickChallenge, joinTeam } from '../api/client';
+import { AnimatePresence } from 'motion/react';
+import { Search } from 'lucide-react';
+import { getChallenges, getMyPicks, pickChallenge, unpickChallenge, joinTeam } from '../api/client';
 import type { Challenge } from '../types';
-import SubmissionThread from '../components/SubmissionThread';
-import ChallengeModal from '../components/ChallengeModal';
-import ChallengeCard, { CARD_SHADOW } from '../components/ChallengeCard';
+import { pointsFor } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
+import ChallengeCard, { needsAttention } from '../components/ChallengeCard';
+import ChallengeModal from '../components/ChallengeModal';
+import SubmissionThread from '../components/SubmissionThread';
+import { Empty, Loading, Notice, Tabs } from '../components/kit';
 
-const C = {
-  primary: '#1a00d9',
-  orange: '#fe6e06',
-  bg: '#f5f6ff',
-  surface: '#ffffff',
-  surfaceLow: '#f2f3ff',
-  border: 'rgba(26,0,217,0.09)',
-  text: '#0e1523',
-  textSec: '#3d4460',
-  textMuted: '#8891a8',
-  sans: "'Hanken Grotesk', sans-serif",
-  mono: "'JetBrains Mono', monospace",
+type Filter = 'all' | 'open' | 'review' | 'urgent';
+
+const FILTERS: Record<Filter, { label: string; match: (c: Challenge) => boolean }> = {
+  all:    { label: 'All',       match: () => true },
+  open:   { label: 'Open',      match: c => c.status === 'open' },
+  review: { label: 'In review', match: c => c.my_submission_status === 'pending' },
+  // A closed challenge keeps its priority, but it's no longer urgent to anyone
+  urgent: { label: 'Urgent',    match: c => c.priority === 'urgent' && c.status === 'open' },
 };
+
+const order = (c: Challenge) => needsAttention(c) ? 0 : c.status === 'open' ? 1 : 2;
 
 export default function Challenges() {
   const { user } = useAuth();
-  const currentUserId = user?.id ?? '';
-  const [filter, setFilter] = useState('all');
+  const userId = user?.id ?? '';
+  const [challenges, setChallenges] = useState<Challenge[] | null>(null);
+  const [picks, setPicks] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
   const [minPoints, setMinPoints] = useState(0);
-  const [challenges, setChallenges] = useState<Challenge[]>([]);
-  const [myPicks, setMyPicks] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
-  const [modalChallenge, setModalChallenge] = useState<Challenge | null>(null);
-  const [threadId, setThreadId] = useState<string | null>(null);
-  const [threadTitle, setThreadTitle] = useState('');
-  const [threadStatus, setThreadStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
-  const [threadType, setThreadType] = useState('text');
-  const [threadAllowedTypes, setThreadAllowedTypes] = useState<string[] | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [threadId, setThreadId] = useState<string | null>(null); // a challenge id, like openId
 
   const load = async () => {
-    setLoading(true);
-    setLoadError('');
+    setLoadError(false);
     try {
-      const serverFilter = (filter === 'all' || filter === 'inProgress') ? undefined : filter;
-      const [data, picks] = await Promise.all([
-        getChallenges({ filter: serverFilter, minPoints: minPoints || undefined }),
-        getMyPicks(),
-      ]);
-      setChallenges(data);
-      setMyPicks(picks);
+      const [all, mine] = await Promise.all([getChallenges(), getMyPicks()]);
+      setChallenges(all);
+      setPicks(mine);
     } catch {
-      setLoadError('Failed to load challenges. Please refresh.');
-    } finally {
-      setLoading(false);
+      setLoadError(true);
     }
   };
 
-  useEffect(() => { load(); }, [filter, minPoints]);
+  useEffect(() => { load(); }, []);
 
-  useEffect(() => {
-    if (modalChallenge) {
-      const updated = challenges.find(c => c.id === modalChallenge.id);
-      if (updated) setModalChallenge(updated);
-    }
-  }, [challenges]);
+  if (!challenges) {
+    return loadError
+      ? <Empty title="Could not load challenges" action={<button className="btn btn--primary" onClick={load}>Try again</button>}>Check your connection, then try again.</Empty>
+      : <Loading label="Loading challenges…" />;
+  }
 
-  const visible = challenges.filter(c => {
-    if (filter === 'inProgress' && c.my_submission_status !== 'pending') return false;
-    return !search || c.title.toLowerCase().includes(search.toLowerCase()) || c.description.toLowerCase().includes(search.toLowerCase());
-  });
+  const term = search.trim().toLowerCase();
+  const visible = challenges
+    .filter(FILTERS[filter].match)
+    .filter(c => pointsFor(c.points, (c.approved_count ?? 0) + 1) >= minPoints)
+    .filter(c => !term || `${c.title} ${c.description} ${c.category}`.toLowerCase().includes(term))
+    .sort((a, b) => order(a) - order(b));
 
-  // A closed challenge keeps its priority, but it's no longer urgent to anyone
-  const urgentChallenges = challenges.filter(c => c.priority === 'urgent' && c.status === 'open');
-
-  const counts = {
-    all: challenges.length,
-    open: challenges.filter(c => c.status === 'open').length,
-    inProgress: challenges.filter(c => c.my_submission_status === 'pending').length,
-    urgent: urgentChallenges.length,
-  };
-
-  const maxUrgentPts = urgentChallenges.length > 0 ? Math.max(...urgentChallenges.map(c => c.points)) : 0;
-
-  const handlePick = async (challengeId: string) => {
-    await pickChallenge(challengeId);
-    setMyPicks(p => [...p, challengeId]);
-    load();
-  };
-
-  const handleUnpick = async (challengeId: string) => {
-    await unpickChallenge(challengeId);
-    setMyPicks(p => p.filter(id => id !== challengeId));
-    load();
-  };
-
-  const handleJoinTeam = async (inviteCode: string) => {
-    const pick = await joinTeam(inviteCode);
-    setMyPicks(p => [...p, pick.challenge_id]);
-    load();
-  };
-
-  const openThread = (c: Challenge) => {
-    if (!c.my_submission_id) return;
-    setThreadId(c.my_submission_id);
-    setThreadTitle(c.title);
-    setThreadStatus(c.my_submission_status as 'pending' | 'approved' | 'rejected');
-    setThreadType(c.my_submission_type ?? 'text');
-    setThreadAllowedTypes(c.allowed_submission_types ?? null);
-  };
-
-  const filterTabStyle = (active: boolean, accent?: string): React.CSSProperties => ({
-    display: 'inline-flex', alignItems: 'center', gap: 5,
-    padding: '7px 15px', borderRadius: 20, fontSize: 12.5, fontFamily: C.sans,
-    cursor: 'pointer',
-    border: active ? 'none' : '1px solid rgba(26,0,217,0.1)',
-    background: active ? (accent ?? C.primary) : C.surface,
-    color: active ? '#fff' : C.textSec,
-    transition: 'all 0.15s',
-    boxShadow: active ? `0 3px 12px ${accent ? 'rgba(254,110,6,0.35)' : 'rgba(26,0,217,0.28)'}` : '0 1px 3px rgba(26,0,217,0.04)',
-    letterSpacing: '-0.1px',
-    fontWeight: active ? 700 : 600,
-  });
+  const opened = challenges.find(c => c.id === openId);
+  const thread = challenges.find(c => c.id === threadId);
 
   return (
-    <div style={{ animation: 'fadeIn 0.35s cubic-bezier(0.16,1,0.3,1)' }}>
-
-      {/* Hero */}
-      {counts.open > 0 && (
-        <div style={{
-          background: 'linear-gradient(135deg, #08006e 0%, #1200b0 30%, #1a00d9 65%, #2c1fff 100%)',
-          borderRadius: 18, padding: '22px 28px', marginBottom: 28,
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          boxShadow: '0 8px 32px rgba(26,0,217,0.28), 0 1px 0 rgba(255,255,255,0.04) inset',
-          position: 'relative', overflow: 'hidden',
-        }}>
-          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 500px 300px at 20% 50%, rgba(255,255,255,0.06) 0%, transparent 70%)', pointerEvents: 'none' }} />
-          <div style={{ position: 'relative' }}>
-            <div style={{ fontSize: 27, fontWeight: 900, color: '#fff', marginBottom: 5, letterSpacing: '-0.7px', lineHeight: 1.2 }}>
-              {counts.open} open {counts.open === 1 ? 'opportunity' : 'opportunities'} available
-            </div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.58)', fontWeight: 400 }}>Pick a challenge, submit your work, earn points</div>
-          </div>
-          <div style={{ display: 'flex', gap: 28, flexShrink: 0, position: 'relative' }}>
-            {[
-              { val: counts.inProgress, label: 'IN REVIEW', color: '#fe6e06' },
-              { val: counts.urgent, label: 'URGENT', color: 'rgba(255,255,255,0.5)' },
-            ].map((s, i) => (
-              <div key={i} style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 36, fontWeight: 900, color: s.color, fontFamily: C.mono, letterSpacing: '-1.5px', lineHeight: 1 }}>{s.val}</div>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', fontFamily: C.mono, letterSpacing: '0.08em', marginTop: 4 }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
+    <>
+      <div className="toolbar">
+        <Tabs
+          label="Show"
+          value={filter}
+          onChange={setFilter}
+          options={(Object.keys(FILTERS) as Filter[]).map(f => ({ value: f, label: FILTERS[f].label, count: challenges.filter(FILTERS[f].match).length }))}
+        />
+        <div className="search">
+          <Search size={17} aria-hidden />
+          <input className="input" type="search" aria-label="Search challenges" placeholder="Search challenges" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-      )}
-
-      {/* Search + range */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-        <div style={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center' }}>
-          <Search size={14} style={{ position: 'absolute', left: 14, color: C.textMuted, pointerEvents: 'none' }} />
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search challenges…"
-            style={{
-              width: '100%', height: 42, border: '1px solid rgba(26,0,217,0.09)',
-              borderRadius: 11, padding: '0 14px 0 40px', fontSize: 13.5,
-              fontFamily: C.sans, outline: 'none', background: C.surface,
-              color: C.text, boxShadow: '0 1px 4px rgba(26,0,217,0.04)',
-              transition: 'border-color 0.15s, box-shadow 0.15s',
-            }}
-            onFocus={e => { e.currentTarget.style.borderColor = 'rgba(26,0,217,0.3)'; e.currentTarget.style.boxShadow = '0 0 0 3px rgba(26,0,217,0.07)'; }}
-            onBlur={e => { e.currentTarget.style.borderColor = 'rgba(26,0,217,0.09)'; e.currentTarget.style.boxShadow = '0 1px 4px rgba(26,0,217,0.04)'; }}
-          />
-        </div>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px',
-          background: C.surface, border: '1px solid rgba(26,0,217,0.09)', borderRadius: 11,
-          minWidth: 190, boxShadow: '0 1px 4px rgba(26,0,217,0.04)',
-        }}>
-          <span style={{ fontSize: 10.5, fontWeight: 700, color: C.textMuted, fontFamily: C.mono, letterSpacing: '0.06em' }}>MIN PTS</span>
-          <input type="range" min={0} max={500} step={50} value={minPoints} onChange={e => setMinPoints(Number(e.target.value))} style={{ width: 90, accentColor: C.primary }} />
-          <span style={{ fontSize: 12, fontWeight: 800, color: C.orange, minWidth: 32, fontFamily: C.mono }}>{minPoints}</span>
-        </div>
+        <select className="input" aria-label="Minimum points" value={minPoints} onChange={e => setMinPoints(Number(e.target.value))}>
+          <option value={0}>Any points</option>
+          {[100, 200, 300, 500].map(n => <option key={n} value={n}>{n} pts or more</option>)}
+        </select>
       </div>
 
-      {/* Filter pills */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 22, flexWrap: 'wrap' }}>
-        <button onClick={() => setFilter('all')} style={filterTabStyle(filter === 'all')}>
-          All <span style={{ fontFamily: C.mono, fontSize: 10.5, opacity: 0.75 }}>{counts.all}</span>
-        </button>
-        <button onClick={() => setFilter('open')} style={filterTabStyle(filter === 'open')}>
-          Open <span style={{ fontFamily: C.mono, fontSize: 10.5, opacity: 0.75 }}>{counts.open}</span>
-        </button>
-        <button onClick={() => setFilter('inProgress')} style={filterTabStyle(filter === 'inProgress')}>
-          In Progress <span style={{ fontFamily: C.mono, fontSize: 10.5, opacity: 0.75 }}>{counts.inProgress}</span>
-        </button>
-        <button onClick={() => setFilter('urgent')} style={filterTabStyle(filter === 'urgent', '#fe6e06')}>
-          <Flame size={11} /> Urgent <span style={{ fontFamily: C.mono, fontSize: 10.5, opacity: 0.75 }}>{counts.urgent}</span>
-        </button>
-      </div>
+      {loadError && <div style={{ marginBottom: 20 }}><Notice>Could not refresh the list. Reload the page to see the latest.</Notice></div>}
 
-      {/* Urgent banner */}
-      {urgentChallenges.length > 0 && (
-        <div style={{
-          background: 'linear-gradient(90deg, #e85c00 0%, #fe6e06 50%, #ff8838 100%)',
-          borderRadius: 13, padding: '14px 20px', marginBottom: 22,
-          display: 'flex', alignItems: 'center', gap: 12, color: '#fff',
-          boxShadow: '0 6px 20px rgba(254,110,6,0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
-        }}>
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#fff', animation: 'pulse-dot 1.5s ease-in-out infinite', boxShadow: '0 0 0 4px rgba(255,255,255,0.25)', flexShrink: 0 }} />
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 900, fontSize: 14.5, letterSpacing: '-0.3px' }}>LIVE — Urgent challenge open</div>
-            <div style={{ fontSize: 12, opacity: 0.8, marginTop: 1 }}>Submit before the deadline to maximize your points!</div>
-          </div>
-          <span style={{ background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.28)', color: '#fff', fontSize: 11, fontWeight: 800, letterSpacing: '0.05em', padding: '5px 13px', borderRadius: 20, fontFamily: C.mono, flexShrink: 0 }}>
-            UP TO {maxUrgentPts} PTS
-          </span>
+      {visible.length > 0 ? (
+        <div className="card-grid">
+          {visible.map(c => <ChallengeCard key={c.id} challenge={c} currentUserId={userId} isOpen={c.id === openId} onOpen={() => setOpenId(c.id)} />)}
         </div>
-      )}
-
-      {loadError && (
-        <div style={{ background: '#fee7e0', border: '1px solid rgba(211,47,47,0.2)', borderRadius: 12, padding: '12px 18px', fontSize: 13.5, color: '#d32f2f', marginBottom: 16 }}>{loadError}</div>
-      )}
-
-      {/* Cards */}
-      {loading ? (
-        <div style={{ textAlign: 'center', color: C.textMuted, padding: 80 }}>
-          <div style={{ width: 32, height: 32, border: `2.5px solid rgba(26,0,217,0.1)`, borderTop: `2.5px solid ${C.primary}`, borderRadius: '50%', animation: 'spin 0.7s linear infinite', margin: '0 auto 14px' }} />
-          <div style={{ fontSize: 13, color: C.textMuted }}>Loading challenges…</div>
-        </div>
+      ) : challenges.length === 0 ? (
+        <Empty title="No challenges yet">You’ll get a notification when the first one is published.</Empty>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {visible.map((c, index) => (
-            <ChallengeCard key={c.id} challenge={c} currentUserId={currentUserId} index={index} onOpen={() => setModalChallenge(c)} />
-          ))}
-
-          {visible.length === 0 && (
-            <div style={{ textAlign: 'center', color: C.textMuted, padding: 72, background: C.surface, border: '1px solid rgba(26,0,217,0.07)', borderRadius: 16, boxShadow: CARD_SHADOW }}>
-              <SearchX size={32} style={{ color: 'rgba(26,0,217,0.15)', marginBottom: 14 }} />
-              <div style={{ fontWeight: 700, color: C.textSec, marginBottom: 4 }}>No challenges match your filters</div>
-              <div style={{ fontSize: 13, marginBottom: 18 }}>Try a different filter or search term</div>
-              {(search || filter !== 'all' || minPoints > 0) && (
-                <button
-                  onClick={() => { setSearch(''); setFilter('all'); setMinPoints(0); }}
-                  style={{ background: C.primary, color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: 13, fontWeight: 700, fontFamily: C.sans, cursor: 'pointer', boxShadow: '0 2px 10px rgba(26,0,217,0.25)' }}
-                >
-                  Clear filters
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        <Empty
+          title="No challenges match"
+          action={<button className="btn btn--secondary" onClick={() => { setSearch(''); setFilter('all'); setMinPoints(0); }}>Clear filters</button>}
+        >
+          Try another filter or search term.
+        </Empty>
       )}
 
-      {modalChallenge && (
-        <ChallengeModal
-          challenge={modalChallenge}
-          currentUserId={currentUserId}
-          isPicked={myPicks.includes(modalChallenge.id)}
-          hasSubmission={!!modalChallenge.my_submission_status}
-          submissionStatus={modalChallenge.my_submission_status}
-          submissionId={modalChallenge.my_submission_id}
-          submissionType={modalChallenge.my_submission_type}
-          onPick={() => handlePick(modalChallenge.id)}
-          onUnpick={() => handleUnpick(modalChallenge.id)}
-          onJoinTeam={handleJoinTeam}
-          onSubmitSuccess={() => { setModalChallenge(null); load(); }}
-          onViewSubmissionThread={() => { openThread(modalChallenge); setModalChallenge(null); }}
-          onClose={() => setModalChallenge(null)}
-          submitChallengeFn={(id, content, type) => submitChallenge(id, content, type)}
-        />
-      )}
+      <AnimatePresence>
+        {opened && (
+          <ChallengeModal
+            key={opened.id}
+            morphs
+            challenge={opened}
+            currentUserId={userId}
+            isPicked={picks.includes(opened.id)}
+            onPick={async () => { await pickChallenge(opened.id); await load(); }}
+            onUnpick={async () => { await unpickChallenge(opened.id); await load(); }}
+            onJoinTeam={async code => {
+              const pick = await joinTeam(code);
+              await load();
+              setOpenId(pick.challenge_id); // the code may belong to another challenge
+            }}
+            onSubmitted={() => { setOpenId(null); load(); }}
+            onOpenThread={() => { setThreadId(opened.id); setOpenId(null); }}
+            onClose={() => setOpenId(null)}
+          />
+        )}
+      </AnimatePresence>
 
-      {threadId && (
-        <SubmissionThread
-          submissionId={threadId}
-          challengeTitle={threadTitle}
-          submissionType={threadType}
-          status={threadStatus}
-          allowedTypes={threadAllowedTypes}
-          onClose={() => { setThreadId(null); load(); }}
-        />
-      )}
-    </div>
+      {thread?.my_submission_id && <SubmissionThread challenge={thread} onClose={() => { setThreadId(null); load(); }} />}
+    </>
   );
 }

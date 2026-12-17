@@ -7,6 +7,7 @@ interface AppCtx {
   unreadCount: number;
   pendingReviewCount: number;
   clearUnread: () => void;
+  decrementUnread: () => void;
   decrementPending: () => void;
 }
 
@@ -42,6 +43,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       unreadCount,
       pendingReviewCount,
       clearUnread: () => setUnreadCount(0),
+      decrementUnread: () => setUnreadCount(c => Math.max(0, c - 1)),
       decrementPending: () => setPendingReviewCount(c => Math.max(0, c - 1)),
     }}>
       {children}

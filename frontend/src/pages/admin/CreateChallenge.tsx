@@ -1,37 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, AlertTriangle, Eye, Save } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createChallenge, getChallenge, updateChallenge } from '../../api/client';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
+import { missingFields } from '../../lib/draft';
+import { apiError } from '../../lib/format';
 import type { Challenge } from '../../types';
 import ChallengePreview from '../../components/ChallengePreview';
-
-const C = {
-  primary: '#1a00d9',
-  orange: '#fe6e06',
-  surface: '#ffffff',
-  surfaceLow: '#f2f3ff',
-  border: '#dae2fd',
-  text: '#131b2e',
-  textSec: '#454556',
-  textMuted: '#545567',
-  sans: "'Hanken Grotesk', sans-serif",
-  mono: "'JetBrains Mono', monospace",
-};
-
-const inp: React.CSSProperties = {
-  height: 44,
-  border: '1px solid #dae2fd',
-  borderRadius: 10,
-  padding: '0 14px',
-  fontSize: 14,
-  fontFamily: C.sans,
-  outline: 'none',
-  width: '100%',
-  background: C.surface,
-  color: C.text,
-  transition: 'border-color 0.15s',
-};
+import { Choices, Empty, Loading, Notice } from '../../components/kit';
 
 interface Form {
   title: string;
@@ -74,20 +49,6 @@ const toPreview = (f: Form): Challenge => ({
   created_at: '',
 });
 
-function missingFields(f: Form): string[] {
-  const missing: string[] = [];
-  if (!f.title.trim()) missing.push('title');
-  if (!f.description.trim()) missing.push('description');
-  if (!f.acceptance_criteria.trim()) missing.push('acceptance criteria');
-  if (!f.output_format.trim()) missing.push('output format');
-  if (!f.allowed_submission_types.length) missing.push('submission format');
-  if (!f.points) missing.push('points');
-  return missing;
-}
-
-const errorMessage = (err: unknown, fallback: string) =>
-  (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
-
 export default function CreateChallenge() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -101,8 +62,6 @@ export default function CreateChallenge() {
   const [loadError, setLoadError] = useState('');
   const [previewing, setPreviewing] = useState(false);
   const justCreated = useRef<string | null>(null); // draft first saved from this form, so it's already on screen
-
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm(f => ({ ...f, [key]: value }));
 
   useEffect(() => {
     if (draftId && draftId === justCreated.current) return;
@@ -123,7 +82,7 @@ export default function CreateChallenge() {
         setForm(loaded);
         setSavedForm(loaded);
       })
-      .catch(err => { if (!stale) setLoadError(errorMessage(err, 'Could not load this draft. Please refresh.')); })
+      .catch(err => { if (!stale) setLoadError(apiError(err, 'Could not load this draft. Please refresh.')); })
       .finally(() => { if (!stale) setLoadingDraft(false); });
     return () => { stale = true; };
   }, [draftId]);
@@ -149,170 +108,80 @@ export default function CreateChallenge() {
         setSearchParams({ draft: saved.id }, { replace: true });
       }
     } catch (err: unknown) {
-      setError(errorMessage(err, status === 'draft' ? 'Could not save the draft. Try again.' : 'Could not publish the challenge. Try again.'));
+      setError(apiError(err, status === 'draft' ? 'Could not save the draft. Try again.' : 'Could not publish the challenge. Try again.'));
     } finally {
       setBusy(null);
     }
   };
 
-  const lbl: React.CSSProperties = { fontSize: 11.5, fontWeight: 700, color: C.textMuted, marginBottom: 6, display: 'block', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: C.mono };
+  if (loadingDraft) return <Loading label="Loading draft…" />;
+  if (loadError) return <Empty title="Could not open this draft" action={<Link className="btn btn--primary" to="/admin/challenges">Go to All Challenges</Link>}>{loadError}</Empty>;
 
-  const secondaryBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 7, background: C.surface, color: C.primary, border: '1px solid #dae2fd', borderRadius: 10, padding: '12px 18px', fontSize: 14, fontWeight: 700, fontFamily: C.sans };
+  const bind = (key: Exclude<keyof Form, 'allowed_submission_types'>) => ({
+    className: 'input',
+    value: form[key],
+    onChange: (e: { target: { value: string } }) => setForm(f => ({ ...f, [key]: e.target.value })),
+  });
+  const optional = <span> (optional)</span>;
 
-  if (loadingDraft) return (
-    <div style={{ textAlign: 'center', color: C.textMuted, padding: 60 }}>
-      <div style={{ width: 36, height: 36, border: '3px solid #dae2fd', borderTop: `3px solid ${C.primary}`, borderRadius: '50%', animation: 'spin 0.7s linear infinite', margin: '0 auto 12px' }} />
-      Loading draft…
-    </div>
-  );
-
-  if (loadError) return (
-    <div style={{ maxWidth: 740, margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 14 }}>
-      <div role="alert" style={{ width: '100%', fontSize: 13.5, color: '#d32f2f', background: '#fee7e0', border: '1px solid rgba(211,47,47,0.2)', borderRadius: 10, padding: '12px 16px' }}>{loadError}</div>
-      <button onClick={() => navigate('/admin/challenges')} style={{ ...secondaryBtn, cursor: 'pointer' }}>Go to All Challenges</button>
-    </div>
-  );
-
+  // Not a <form>: Enter in a field would publish, and publishing notifies everyone
   return (
-    <div style={{ maxWidth: 740, margin: '0 auto', animation: 'fadeIn 0.4s cubic-bezier(0.16,1,0.3,1)' }}>
-      <div style={{ background: C.surface, border: '1px solid #dae2fd', borderRadius: 16, overflow: 'hidden', boxShadow: '0 4px 12px rgba(26,0,217,0.06)' }}>
-        {/* Header strip */}
-        <div style={{ height: 4, background: 'linear-gradient(90deg, #0f0099, #1a00d9, #fe6e06)' }} />
-        <div style={{ padding: 32, display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="editor">
+      <div className="panel form">
+        <label className="field">
+          <span className="field__label">Title</span>
+          <input {...bind('title')} placeholder="Reduce inference latency by 40%" />
+        </label>
+        <label className="field">
+          <span className="field__label">Description</span>
+          <textarea {...bind('description')} rows={5} placeholder="The problem, and anything people need to work within" />
+        </label>
+        <label className="field">
+          <span className="field__label">Acceptance criteria</span>
+          <textarea {...bind('acceptance_criteria')} rows={5} placeholder="What a submission must do to be approved, one per line" />
+        </label>
+        <label className="field">
+          <span className="field__label">Output format</span>
+          <textarea {...bind('output_format')} rows={3} placeholder="What to hand in, such as a repo with a README" />
+        </label>
+        <label className="field">
+          <span className="field__label">Notes{optional}</span>
+          <textarea {...bind('notes')} rows={3} placeholder="Hints, links or background" />
+        </label>
+      </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={lbl}>Challenge Title <span style={{ color: '#d32f2f' }}>*</span></label>
-            <input style={inp} value={form.title} onChange={e => set('title', e.target.value)} placeholder="e.g. Reduce inference latency by 40%" />
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={lbl}>Description <span style={{ color: '#d32f2f' }}>*</span></label>
-            <textarea
-              value={form.description}
-              onChange={e => set('description', e.target.value)}
-              placeholder="Describe the problem and any constraints…"
-              style={{ minHeight: 100, border: '1px solid #dae2fd', borderRadius: 10, padding: '12px 14px', fontSize: 14, fontFamily: C.sans, lineHeight: 1.65, resize: 'vertical', outline: 'none', background: C.surface, color: C.text }}
+      <div className="editor__side">
+        <div className="panel form">
+          <label className="field">
+            <span className="field__label">Points</span>
+            <input type="number" min={1} max={10000} {...bind('points')} />
+            <span className="field__hint">The first approved submission gets the full amount, then 75%, 50% and 25%.</span>
+          </label>
+          <div className="field">
+            <span className="field__label">Employees can submit as</span>
+            <Choices
+              label="Employees can submit as" options={SUBMISSION_FORMATS} selected={form.allowed_submission_types}
+              onToggle={key => setForm(f => ({
+                ...f,
+                allowed_submission_types: f.allowed_submission_types.includes(key) ? f.allowed_submission_types.filter(t => t !== key) : [...f.allowed_submission_types, key],
+              }))}
             />
           </div>
+          <label className="field"><span className="field__label">Category{optional}</span><input {...bind('category')} placeholder="General" /></label>
+          <label className="field"><span className="field__label">Due date{optional}</span><input type="date" {...bind('due_date')} /></label>
+          <label className="field">
+            <span className="field__label">Priority</span>
+            <select {...bind('priority')}><option value="normal">Normal</option><option value="urgent">Urgent</option></select>
+            {form.priority === 'urgent' && <span className="field__hint">Shown first on the challenges page, in solid blue.</span>}
+          </label>
+        </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={lbl}>Acceptance Criteria <span style={{ color: '#d32f2f' }}>*</span></label>
-            <textarea
-              value={form.acceptance_criteria}
-              onChange={e => set('acceptance_criteria', e.target.value)}
-              placeholder="What does a successful submission look like? List the criteria…"
-              style={{ minHeight: 100, border: '1px solid #dae2fd', borderRadius: 10, padding: '12px 14px', fontSize: 14, fontFamily: C.sans, lineHeight: 1.65, resize: 'vertical', outline: 'none', background: C.surface, color: C.text }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={lbl}>Output Format <span style={{ color: '#d32f2f' }}>*</span></label>
-            <textarea
-              value={form.output_format}
-              onChange={e => set('output_format', e.target.value)}
-              placeholder="How should the output be structured or submitted? e.g. GitHub repo, PDF report, live demo link…"
-              style={{ minHeight: 80, border: '1px solid #dae2fd', borderRadius: 10, padding: '12px 14px', fontSize: 14, fontFamily: C.sans, lineHeight: 1.65, resize: 'vertical', outline: 'none', background: C.surface, color: C.text }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label style={lbl}>Submission Format <span style={{ color: '#d32f2f' }}>*</span></label>
-            <div style={{ fontSize: 12.5, color: C.textMuted, marginTop: -4 }}>Which formats can employees submit in? Select at least one — this replaces the free-choice picker at submission time.</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {SUBMISSION_FORMATS.map(f => {
-                const selected = form.allowed_submission_types.includes(f.key);
-                return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => set('allowed_submission_types', selected ? form.allowed_submission_types.filter(t => t !== f.key) : [...form.allowed_submission_types, f.key])}
-                    style={{ padding: '8px 14px', borderRadius: 9, border: `2px solid ${selected ? C.primary : '#dae2fd'}`, background: selected ? '#eaedff' : C.surface, color: selected ? C.primary : C.textSec, fontSize: 13, fontWeight: 700, fontFamily: C.sans, cursor: 'pointer' }}
-                  >
-                    {f.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={lbl}>Notes <span style={{ color: C.textMuted, fontWeight: 400, textTransform: 'none', fontSize: 11 }}>(optional)</span></label>
-            <textarea
-              value={form.notes}
-              onChange={e => set('notes', e.target.value)}
-              placeholder="Any additional context, hints, or resources…"
-              style={{ minHeight: 70, border: '1px solid #dae2fd', borderRadius: 10, padding: '12px 14px', fontSize: 14, fontFamily: C.sans, lineHeight: 1.65, resize: 'vertical', outline: 'none', background: C.surface, color: C.text }}
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={lbl}>Points Reward <span style={{ color: '#d32f2f' }}>*</span></label>
-              <input style={inp} type="number" min={1} max={10000} value={form.points} onChange={e => set('points', e.target.value)} placeholder="e.g. 400" />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={lbl}>Category</label>
-              <input style={inp} value={form.category} onChange={e => set('category', e.target.value)} placeholder="e.g. Coding, Research…" />
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={lbl}>Due Date</label>
-              <input style={inp} type="date" value={form.due_date} onChange={e => set('due_date', e.target.value)} />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={lbl}>Priority</label>
-              <select
-                style={{ ...inp, cursor: 'pointer' }}
-                value={form.priority}
-                onChange={e => set('priority', e.target.value as 'normal' | 'urgent')}
-              >
-                <option value="normal">Normal</option>
-                <option value="urgent">🔴 Urgent</option>
-              </select>
-            </div>
-          </div>
-
-          {form.priority === 'urgent' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fff3e8', border: '1px solid rgba(254,110,6,0.25)', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#b45309' }}>
-              <AlertTriangle size={15} color='#fe6e06' />
-              Urgent challenges appear prominently and send priority notifications.
-            </div>
-          )}
-
-          {error && (
-            <div style={{ fontSize: 13, color: '#d32f2f', background: '#fee7e0', border: '1px solid rgba(211,47,47,0.2)', borderRadius: 10, padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'center' }}>
-              <AlertTriangle size={14} color='#d32f2f' />
-              {error}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, paddingTop: 4, flexWrap: 'wrap' }}>
-            <span role="status" style={{ marginRight: 'auto', fontSize: 13, color: C.textMuted }}>
-              {savedForm && (savedForm === form ? 'Draft saved. Only admins can see it.' : 'Unsaved changes')}
-            </span>
-            <button
-              onClick={() => save('draft')}
-              disabled={!!busy || isEmpty}
-              style={{ ...secondaryBtn, cursor: busy || isEmpty ? 'not-allowed' : 'pointer', opacity: busy || isEmpty ? 0.5 : 1 }}
-            >
-              <Save size={16} />
-              {busy === 'draft' ? 'Saving…' : 'Save Draft'}
-            </button>
-            <button onClick={() => { setError(''); setPreviewing(true); }} style={{ ...secondaryBtn, cursor: 'pointer' }}>
-              <Eye size={16} />
-              Preview
-            </button>
-            <button
-              onClick={() => save('open')}
-              disabled={!!busy}
-              style={{ display: 'flex', alignItems: 'center', gap: 7, background: C.primary, color: '#fff', border: 'none', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 700, fontFamily: C.sans, cursor: busy ? 'not-allowed' : 'pointer', boxShadow: '0 2px 10px rgba(26,0,217,0.25)', opacity: busy ? 0.8 : 1 }}
-            >
-              <Plus size={16} />
-              {busy === 'open' ? 'Publishing…' : 'Publish Challenge'}
-            </button>
-          </div>
+        <div className="editor__actions">
+          {error && <Notice>{error}</Notice>}
+          <button className="btn btn--primary" disabled={!!busy} onClick={() => save('open')}>{busy === 'open' ? 'Publishing…' : 'Publish challenge'}</button>
+          <button className="btn btn--secondary" disabled={!!busy || isEmpty} onClick={() => save('draft')}>{busy === 'draft' ? 'Saving…' : 'Save draft'}</button>
+          <button className="btn btn--secondary" onClick={() => { setError(''); setPreviewing(true); }}>Preview</button>
+          <p role="status">{savedForm && (savedForm === form ? 'Draft saved. Only admins can see it.' : 'Unsaved changes')}</p>
         </div>
       </div>
 

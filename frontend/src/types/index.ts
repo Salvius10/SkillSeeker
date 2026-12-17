@@ -62,6 +62,7 @@ export interface Submission {
   submission_type?: 'text' | 'github_url' | 'presentation_url' | 'folder_url';
   status: 'pending' | 'approved' | 'rejected';
   points_awarded?: number | null;
+  team_member_ids?: string[] | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
   created_at: string;

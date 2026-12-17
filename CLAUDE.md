@@ -58,23 +58,15 @@ Neither project has a test suite yet.
 
 ### Frontend routing
 
-There is no URL router. `App.tsx` holds a `page` string in state and renders the matching component via a switch. Navigation happens by calling `setPage(...)`. The sidebar and topnav both receive `setPage` as a prop.
+`react-router-dom`. `App.tsx` defines the routes inside one shell (`Sidebar`, `TopNav`, a scrolling `.app-content`); admin routes are wrapped in `RequireAdmin`. Page titles live in `PAGE_META` in `components/TopNav.tsx`, so a new page needs a route, a sidebar link and an entry there.
 
-Page → component mapping:
-- `challenges` → `pages/Challenges.tsx`
-- `news` → `pages/NewsFeed.tsx`
-- `leaderboard` → `pages/Leaderboard.tsx`
-- `profile` → `pages/Profile.tsx`
-- `notifications` → `pages/Notifications.tsx`
-- `admin-challenges` → `pages/admin/AllChallenges.tsx`
-- `admin-create` → `pages/admin/CreateChallenge.tsx`
-- `admin-review` → `pages/admin/SubmissionReview.tsx`
-- `admin-analytics` → `pages/admin/Analytics.tsx`
+- Employee: `/challenges`, `/my-challenges`, `/my-team`, `/news`, `/leaderboard`, `/profile`, `/notifications` → `pages/`
+- Admin: `/admin/challenges`, `/admin/create`, `/admin/review`, `/admin/analytics` → `pages/admin/`
 
 ### State management
 
 - `AuthContext` (`context/AuthContext.tsx`) — current user, token, login/logout. Persists token in localStorage.
-- `App.tsx` — page, filter, minPoints passed as props to pages.
+- `AppContext` (`context/AppContext.tsx`) — unread notification and pending review counts shared by the sidebar and top bar.
 - No global state library. All data fetched per-page with `useEffect` + the API client functions.
 
 ### Backend route structure
@@ -125,13 +117,18 @@ Submission approval is a multi-step transaction in `submissions.ts PUT /:id/revi
 
 ### Styling
 
-All styles are inline React style objects — no CSS framework, no CSS modules, no Tailwind. Key design tokens:
-- Primary blue: `#1a00d9`
-- Orange accent: `#fe6e06`
-- Page background: `#f5f7fc`
-- Card border: `#e7edf8`
-- Muted text: `#9aa3b5`
-- Sidebar gradient: `linear-gradient(180deg, #1a00d9 0%, #2219f5 100%)`
+`frontend/src/index.css` is the design system: colour, radius and spacing tokens as CSS variables, then plain component classes (`.btn`, `.panel`, `.table`, `.figures`, `.input`...). Use those first; keep inline styles for one-offs. No CSS modules, and no Tailwind classes in pages.
+
+- `--blue` `#1a00d9`: actions and anything selected. `--orange` `#fe6e06`: points, urgent, and work waiting for review. Grey is closed, a dashed outline is a draft, red is a revision or a delete. Don't add colours.
+- Light brutalism, kept simple: ink outlines (`--edge`), 4 to 8px corners, and a hard offset shadow (`--drop`) only on things you can press or that are lifted (solid buttons, a hovered card, the open dialog, the current page in the sidebar). Panels stay flat.
+- Flat colour only: no gradients, glows or blur. Sentence case, no text under 12px.
+- Layout breakpoints: 1180, 900 (sidebar becomes a drawer) and 720 (phone, 44px controls).
+
+Shared pieces: `components/kit.tsx` (Avatar, Status, Tabs, Notice, Empty, Loading, Bar, Message...), `components/Dialog.tsx` (native `<dialog>`; use it for every modal), `components/SubmitForm.tsx` (first submission and revisions), `lib/format.ts` (dates, plurals, and `pointsFor`, which mirrors the backend's 100/75/50/25% split: change both together).
+
+Challenges, both roles: a list item grows into its dialog. `morph(id)` in `components/smoothui.tsx` gives the item and the dialog matching `layoutId`s, `Dialog` takes `morphId`, and the dialog needs an `AnimatePresence` around it. `ChallengeHead` and `ChallengeIcon` (icon chosen from title and category keywords) are shared; `prizeText` in `lib/format.ts` says what the remaining places pay. The admin side is `pages/admin/AllChallenges.tsx` with `components/admin/` (`ChallengeDetails`, `EditChallenge`); `lib/crew.ts` works out who is working, in review or finished from picks and submissions.
+
+Animation uses `motion` (`motion/react`). `components/smoothui.tsx` holds the pieces adapted from SmoothUI and the shared `SPRING`; keep its licence line. `MotionConfig reducedMotion="user"` in `App.tsx` covers people who ask for less movement.
 
 ### Icons
 
