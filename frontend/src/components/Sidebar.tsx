@@ -44,7 +44,7 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
 
   return (
     <div id="sidebar" className={`sidebar${open ? ' is-open' : ''}`}>
-      <div className="brand"><span className="brand__mark" aria-hidden>G</span>Ganit Quest</div>
+      <div className="brand"><span className="brand__mark" aria-hidden><img src="/ganit-logo.jpg" alt="" /></span>Ganit Quest</div>
 
       {/* For testing: an admin can see and use the app as an employee would */}
       {isAdmin && (

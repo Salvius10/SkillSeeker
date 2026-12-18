@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { SHARES } from '../lib/format';
+import { Send, Target, Trophy } from 'lucide-react';
 import { Notice } from '../components/kit';
 
 export default function Login() {
@@ -29,14 +29,25 @@ export default function Login() {
   return (
     <main className="login">
       <section className="login__brand">
-        <div className="brand"><span className="brand__mark" aria-hidden>G</span>Ganit Quest</div>
+        <div className="brand"><span className="brand__mark" aria-hidden><img src="/ganit-logo.jpg" alt="" /></span>Ganit Quest</div>
         <h1>Solve technical challenges and earn points</h1>
-        <div className="login__scoring">
-          <p className="login__lead">Every challenge has a set number of points. The earlier your work is approved, the more you keep.</p>
-          <ol className="login__places">
-            {SHARES.map((share, i) => <li key={share}><b>{share * 100}%</b>{['1st', '2nd', '3rd', '4th on'][i]}</li>)}
-          </ol>
-        </div>
+        <ol className="login__steps">
+          <li>
+            <span className="login__icon" aria-hidden><Target size={22} /></span>
+            <b>Pick a challenge</b>
+            <span>Choose one your admins posted. Take it on alone or with a team.</span>
+          </li>
+          <li>
+            <span className="login__icon" aria-hidden><Send size={22} /></span>
+            <b>Submit your work</b>
+            <span>Share a GitHub link, slides, a folder or a write-up.</span>
+          </li>
+          <li>
+            <span className="login__icon login__icon--points" aria-hidden><Trophy size={22} /></span>
+            <b>Earn points</b>
+            <span>Approved work earns points. Finish first to earn the most.</span>
+          </li>
+        </ol>
       </section>
 
       <section className="login__form">
