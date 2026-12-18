@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import type { Challenge } from '../types';
 import { dueText, plural } from '../lib/format';
 import ChallengeIcon from './ChallengeIcon';
-import { NextPoints, Status, type StatusKind } from './kit';
+import { NextPoints, Status, UrgentTag, type StatusKind } from './kit';
 import { AvatarGroup, morph, SPRING } from './smoothui';
 
 const isMine = (c: Challenge, userId: string) => !!c.pickers?.some(p => p.id === userId);
@@ -30,6 +30,7 @@ export default function ChallengeCard({ challenge: c, currentUserId, isOpen = fa
   const pickers = c.pickers ?? [];
   const ids = onOpen ? morph(c.id) : undefined;
   const title = <motion.span layoutId={ids?.title} layout={ids && 'position'} transition={SPRING}>{c.title}</motion.span>;
+  const urgent = needsAttention(c) && <UrgentTag />;
 
   return (
     <article className={`ccard${onOpen ? ' ccard--link' : ''}${isOpen ? ' is-open' : ''}`}>
@@ -37,14 +38,15 @@ export default function ChallengeCard({ challenge: c, currentUserId, isOpen = fa
       <div className="ccard__top">
         <ChallengeIcon challenge={c} layoutId={ids?.icon} />
         <div className="ccard__tags">
-          {needsAttention(c) && <Status kind="urgent" />}
           <span>{c.category}</span>
           {status && <Status kind={status} />}
         </div>
         {status !== 'approved' && <NextPoints base={c.points} approved={c.approved_count ?? 0} />}
       </div>
       {/* The button's hit area covers the whole card, see .ccard h3 button::after */}
-      <h3>{onOpen ? <button type="button" aria-haspopup="dialog" onClick={onOpen}>{title}</button> : title}</h3>
+      <h3>
+        {onOpen ? <button type="button" aria-haspopup="dialog" onClick={onOpen}>{title}{urgent}</button> : <>{title}{urgent}</>}
+      </h3>
       <p className="clamp-2">{c.description}</p>
       <div className="ccard__foot">
         {pickers.length > 0

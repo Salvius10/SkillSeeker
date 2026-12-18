@@ -33,22 +33,6 @@ interface ProfileData {
   points_by_category: { category: string; points: number }[];
 }
 
-const WEEK = 7 * 86_400_000;
-const mondayOf = (d: Date) => {
-  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
-  return m;
-};
-
-// Weeks in a row, up to and including this one, with at least one submission
-function weeklyStreak(dates: string[]) {
-  const now = mondayOf(new Date()).getTime();
-  const weeksAgo = new Set(dates.map(d => Math.round((now - mondayOf(new Date(d)).getTime()) / WEEK)));
-  let n = 0;
-  while (weeksAgo.has(n)) n++;
-  return n;
-}
-
 export default function Profile() {
   const [data, setData] = useState<ProfileData | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -71,7 +55,6 @@ export default function Profile() {
   const tier = TIERS[Math.max(tierIndex, 0)];
   const next = TIERS[tierIndex + 1];
   const progress = next ? ((user.points - tier.pts) / (next.pts - tier.pts)) * 100 : 100;
-  const streak = weeklyStreak(submissions.map(s => s.created_at));
   const categories = [...data.points_by_category].sort((a, b) => b.points - a.points);
   const earned = badges.filter(b => b.badge_type in BADGES).length;
 
@@ -82,7 +65,7 @@ export default function Profile() {
           <Avatar name={user.name} me size="lg" />
           <div>
             <h2>{user.name}</h2>
-            <p>{[user.team, user.created_at && `joined ${new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`].filter(Boolean).join(', ')}</p>
+            {user.team && <p>{user.team}</p>}
           </div>
         </div>
         <dl className="figures figures--ruled">
@@ -90,7 +73,6 @@ export default function Profile() {
           {rank > 0 && <div><dt>Overall</dt><dd>{ordinal(rank)}<small>of {total_employees}</small></dd></div>}
           {team_rank > 0 && <div><dt>In {user.team || 'your team'}</dt><dd>{ordinal(team_rank)}<small>of {team_size}</small></dd></div>}
           <div><dt>Approved</dt><dd>{stats.approved}<small>of {stats.total} submitted</small></dd></div>
-          <div><dt>Weekly streak</dt><dd>{streak}<small>{streak === 1 ? 'week' : 'weeks'} in a row</small></dd></div>
         </dl>
         <div className="tier">
           <div className="tier__text">

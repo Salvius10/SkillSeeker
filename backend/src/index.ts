@@ -22,6 +22,7 @@ import notificationRoutes from './routes/notifications';
 import analyticsRoutes from './routes/analytics';
 import profileRoutes from './routes/profile';
 import picksRoutes from './routes/picks';
+import sampleRoutes from './routes/samples';
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(express.json({ limit: '256kb' }));
 
 app.use('/auth', authRoutes);
+app.use('/challenges/:id/samples', sampleRoutes);
 app.use('/challenges', challengeRoutes);
 app.use('/submissions', submissionRoutes);
 app.use('/leaderboard', leaderboardRoutes);

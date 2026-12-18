@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { supabase } from '../db';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 import { notifyAllEmployees, notifyUsers } from '../lib/notify';
+import { removeSampleFiles } from './samples';
 
 const router = Router();
 
@@ -10,6 +11,7 @@ const MAX_POINTS = 10000;
 const MAX_TITLE = 200;
 const MAX_DESCRIPTION = 5000;
 const MAX_CATEGORY = 80;
+const MAX_SAMPLE_TEXT = 20000;
 const SUBMISSION_TYPES = new Set(['text', 'github_url', 'presentation_url', 'folder_url']);
 
 function validatePoints(points: unknown): { ok: true; value: number } | { ok: false; error: string } {
@@ -24,9 +26,11 @@ const isBlank = (v: unknown) => v === undefined || v === null || String(v).trim(
 
 // Limits that apply to drafts and published challenges alike. Only checks the fields that were sent.
 function fieldError(body: Record<string, unknown>): string | null {
-  const { title, description, allowed_submission_types: types } = body;
+  const { title, description, sample_text, allowed_submission_types: types } = body;
   if (typeof title === 'string' && title.trim().length > MAX_TITLE) return `Title must be ${MAX_TITLE} characters or fewer`;
   if (typeof description === 'string' && description.trim().length > MAX_DESCRIPTION) return `Description must be ${MAX_DESCRIPTION} characters or fewer`;
+  if (sample_text !== undefined && sample_text !== null && typeof sample_text !== 'string') return 'Invalid sample text';
+  if (typeof sample_text === 'string' && sample_text.length > MAX_SAMPLE_TEXT) return `Sample text must be ${MAX_SAMPLE_TEXT.toLocaleString('en-US')} characters or fewer`;
   if (types !== undefined && types !== null && (!Array.isArray(types) || !types.every(t => SUBMISSION_TYPES.has(t)))) return 'Invalid submission format';
   return null;
 }
@@ -170,7 +174,7 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
 });
 
 router.post('/', requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  const { title, description, acceptance_criteria, output_format, notes, category, points, due_date, priority, status, allowed_submission_types } = req.body;
+  const { title, description, acceptance_criteria, output_format, notes, sample_text, category, points, due_date, priority, status, allowed_submission_types } = req.body;
   const isDraft = status === 'draft';
 
   const invalid = fieldError(req.body) ?? (isDraft ? null : publishError(req.body));
@@ -192,6 +196,7 @@ router.post('/', requireAuth, requireAdmin, async (req: Request, res: Response) 
       acceptance_criteria: acceptance_criteria ?? '',
       output_format: output_format ?? '',
       notes: notes || '',
+      sample_text: sample_text || '',
       category: category || undefined,
       points: pointsValue,
       due_date: due_date || null,
@@ -268,7 +273,7 @@ router.post('/:id/comments/:commentId/like', requireAuth, async (req: Request, r
 });
 
 router.put('/:id', requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  const { title, description, acceptance_criteria, output_format, notes, category, points, due_date, priority, status, allowed_submission_types } = req.body;
+  const { title, description, acceptance_criteria, output_format, notes, sample_text, category, points, due_date, priority, status, allowed_submission_types } = req.body;
 
   const { data: existing, error: loadErr } = await supabase.from('challenges').select('*').eq('id', req.params.id).maybeSingle();
   if (loadErr) { console.error('[challenges.PUT load]', loadErr); res.status(500).json({ error: 'Could not update challenge' }); return; }
@@ -297,6 +302,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req: Request, res: Response
 
   const changes = {
     title, description, acceptance_criteria, output_format, notes, priority, status, allowed_submission_types,
+    sample_text: sample_text === null ? '' : sample_text,
     category: category === undefined ? undefined : (category || 'General'),
     points: validatedPoints,
     due_date: due_date === undefined ? undefined : (due_date || null), // a cleared date input sends ''
@@ -354,6 +360,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req: Request, res: Response
 
 router.delete('/:id', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   const id = req.params.id;
+  const { data: row } = await supabase.from('challenges').select('sample_files').eq('id', id).maybeSingle();
   // Delete child records that don't have ON DELETE CASCADE
   await supabase.from('submission_messages').delete().in(
     'submission_id',
@@ -364,6 +371,7 @@ router.delete('/:id', requireAuth, requireAdmin, async (req: Request, res: Respo
 
   const { error } = await supabase.from('challenges').delete().eq('id', id);
   if (error) { console.error('[challenges.DELETE]', error); res.status(500).json({ error: 'Could not delete challenge' }); return; }
+  await removeSampleFiles(((row?.sample_files ?? []) as { path: string }[]).map(f => f.path));
   res.status(204).end();
 });
 

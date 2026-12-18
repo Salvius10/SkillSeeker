@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { supabase } from '../db';
 import { requireAuth } from '../middleware/auth';
+import { readAll } from '../lib/readAll';
 
 const router = Router();
 
@@ -12,23 +13,27 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
     { data: user },
     { data: submissions },
     { data: badges },
-    { data: rankData },
+    rankData,
   ] = await Promise.all([
     supabase.from('users').select('id, name, email, team, role, points, created_at').eq('id', userId).single(),
     supabase.from('submissions').select('*, challenge:challenges(title, points, category)').eq('user_id', userId).order('created_at', { ascending: false }).limit(20),
     supabase.from('badges').select('*').eq('user_id', userId),
-    supabase.from('users').select('id, points, team').eq('role', 'employee').order('points', { ascending: false }),
+    readAll<{ id: string; points: number; team: string }>((from, to) =>
+      supabase.from('users').select('id, points, team').eq('role', 'employee').order('id').range(from, to)),
   ]);
 
-  const rank = (rankData ?? []).findIndex(u => u.id === userId) + 1;
-  const totalEmployees = rankData?.length ?? 0;
+  // Same places as the leaderboard: people level on points share one.
+  // 0 means no place: admins, and anyone not on the board yet because they have no points.
+  const myPoints = user?.points ?? 0;
+  const ranked = myPoints > 0 && rankData.some(u => u.id === userId);
+  const placeAmong = (list: { points: number }[]) => ranked ? 1 + list.filter(u => u.points > myPoints).length : 0;
+  const rank = placeAmong(rankData);
+  const totalEmployees = rankData.length;
 
   // Rank within the user's team
   const userTeam = user?.team ?? '';
-  const teamMembers = (rankData ?? [])
-    .filter(u => u.team === userTeam)
-    .sort((a, b) => b.points - a.points);
-  const teamRank = teamMembers.findIndex(u => u.id === userId) + 1;
+  const teamMembers = rankData.filter(u => u.team === userTeam);
+  const teamRank = placeAmong(teamMembers);
   const teamSize = teamMembers.length;
 
   // Submission breakdown

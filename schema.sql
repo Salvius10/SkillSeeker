@@ -198,3 +198,11 @@ alter table challenges add constraint challenges_status_check
 -- PUT /submissions/:id/review and read by leaderboard, profile and analytics,
 -- so editing a challenge's points never changes past awards.
 alter table submissions add column if not exists points_awarded integer;
+
+-- Sample inputs on a challenge: text pasted by the admin, plus images and documents.
+-- The files sit in the private challenge-samples storage bucket. sample_files lists them
+-- as { id, name, type, size, path }, and the API hands out short-lived links.
+alter table challenges add column if not exists sample_text text not null default '';
+alter table challenges add column if not exists sample_files jsonb not null default '[]'::jsonb;
+insert into storage.buckets (id, name, public) values ('challenge-samples', 'challenge-samples', false)
+  on conflict (id) do nothing;

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
-import type { Challenge, ChallengeTeam, MyTeamEntry, NewsComment, Notification, SubmissionMessage } from '../types';
+import type { Challenge, ChallengeTeam, MyTeamEntry, NewsComment, Notification, SampleFile, Submission, SubmissionMessage } from '../types';
 
 const BASE_URL = (import.meta.env.VITE_API_URL as string) || 'http://localhost:3001';
 
@@ -38,6 +38,27 @@ export const getMe = () => api.get('/auth/me').then(r => r.data);
 // Challenges
 export const getChallenges = (params?: { filter?: string; minPoints?: number; includeDrafts?: boolean }) =>
   api.get('/challenges', { params }).then(r => r.data);
+/**
+ * The server marks each challenge with your own submission only when you are an employee.
+ * An admin in employee view gets the same marks from their own submissions (newest first).
+ */
+export function withMySubmissions(challenges: Challenge[], mine: Submission[]): Challenge[] {
+  const latest = new Map<string, Submission>();
+  for (const s of mine) if (!latest.has(s.challenge_id)) latest.set(s.challenge_id, s);
+  return challenges.map(c => {
+    const s = latest.get(c.id);
+    return s ? { ...c, my_submission_status: s.status, my_submission_id: s.id, my_submission_type: s.submission_type ?? null } : c;
+  });
+}
+// Sample input files on a challenge
+export const getSampleFiles = (challengeId: string): Promise<SampleFile[]> =>
+  api.get(`/challenges/${challengeId}/samples`).then(r => r.data);
+export const uploadSample = (challengeId: string, file: File): Promise<SampleFile[]> =>
+  api.post(`/challenges/${challengeId}/samples`, file, {
+    headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+  }).then(r => r.data);
+export const deleteSample = (challengeId: string, fileId: string): Promise<SampleFile[]> =>
+  api.delete(`/challenges/${challengeId}/samples/${fileId}`).then(r => r.data);
 export const getChallenge = (id: string): Promise<Challenge> =>
   api.get(`/challenges/${id}`).then(r => r.data);
 export const createChallenge = (body: object) =>
@@ -99,21 +120,12 @@ export const getNewsComments = (id: string): Promise<NewsComment[]> =>
 export const postNewsComment = (id: string, message: string): Promise<NewsComment> =>
   api.post(`/news/${id}/comments`, { message }).then(r => r.data);
 
-// Notifications
-export const getUnreadCount = (): Promise<number> =>
-  api.get('/notifications/unread-count').then(r => r.data.count);
-export const getNotifications = () => api.get('/notifications').then(r => r.data);
-export const markAllRead = () => api.put('/notifications/read-all').then(r => r.data);
-export const markNotificationRead = (id: string) =>
-  api.put(`/notifications/${id}/read`).then(r => r.data);
+// Live updates (the admin's review count)
 export const subscribeToNotifications = (token: string, callback: (data: Notification) => void): EventSource => {
   const es = new EventSource(`${BASE_URL}/notifications/stream?token=${encodeURIComponent(token)}`);
   es.onmessage = (e) => { try { callback(JSON.parse(e.data)); } catch {} };
   return es;
 };
-
-// Analytics
-export const getAnalytics = () => api.get('/analytics').then(r => r.data);
 
 // Profile
 export const getProfile = () => api.get('/profile').then(r => r.data);

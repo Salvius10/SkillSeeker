@@ -1,34 +1,24 @@
 import { useState, useEffect } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Search } from 'lucide-react';
-import { getChallenges, getMyPicks, pickChallenge, unpickChallenge, joinTeam } from '../api/client';
+import { getChallenges, getMyPicks, getMySubmissions, pickChallenge, unpickChallenge, joinTeam, withMySubmissions } from '../api/client';
 import type { Challenge } from '../types';
 import { pointsFor } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
 import ChallengeCard, { needsAttention } from '../components/ChallengeCard';
 import ChallengeModal from '../components/ChallengeModal';
 import SubmissionThread from '../components/SubmissionThread';
-import { Empty, Loading, Notice, Tabs } from '../components/kit';
+import { Empty, Loading, Notice } from '../components/kit';
 
-type Filter = 'all' | 'open' | 'review' | 'urgent';
-
-const FILTERS: Record<Filter, { label: string; match: (c: Challenge) => boolean }> = {
-  all:    { label: 'All',       match: () => true },
-  open:   { label: 'Open',      match: c => c.status === 'open' },
-  review: { label: 'In review', match: c => c.my_submission_status === 'pending' },
-  // A closed challenge keeps its priority, but it's no longer urgent to anyone
-  urgent: { label: 'Urgent',    match: c => c.priority === 'urgent' && c.status === 'open' },
-};
-
+// Urgent first, then open, then closed
 const order = (c: Challenge) => needsAttention(c) ? 0 : c.status === 'open' ? 1 : 2;
 
 export default function Challenges() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const userId = user?.id ?? '';
   const [challenges, setChallenges] = useState<Challenge[] | null>(null);
   const [picks, setPicks] = useState<string[]>([]);
   const [loadError, setLoadError] = useState(false);
-  const [filter, setFilter] = useState<Filter>('all');
   const [minPoints, setMinPoints] = useState(0);
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -37,8 +27,8 @@ export default function Challenges() {
   const load = async () => {
     setLoadError(false);
     try {
-      const [all, mine] = await Promise.all([getChallenges(), getMyPicks()]);
-      setChallenges(all);
+      const [all, mine, subs] = await Promise.all([getChallenges(), getMyPicks(), isAdmin ? getMySubmissions() : null]);
+      setChallenges(subs ? withMySubmissions(all, subs) : all);
       setPicks(mine);
     } catch {
       setLoadError(true);
@@ -55,7 +45,6 @@ export default function Challenges() {
 
   const term = search.trim().toLowerCase();
   const visible = challenges
-    .filter(FILTERS[filter].match)
     .filter(c => pointsFor(c.points, (c.approved_count ?? 0) + 1) >= minPoints)
     .filter(c => !term || `${c.title} ${c.description} ${c.category}`.toLowerCase().includes(term))
     .sort((a, b) => order(a) - order(b));
@@ -66,12 +55,6 @@ export default function Challenges() {
   return (
     <>
       <div className="toolbar">
-        <Tabs
-          label="Show"
-          value={filter}
-          onChange={setFilter}
-          options={(Object.keys(FILTERS) as Filter[]).map(f => ({ value: f, label: FILTERS[f].label, count: challenges.filter(FILTERS[f].match).length }))}
-        />
         <div className="search">
           <Search size={17} aria-hidden />
           <input className="input" type="search" aria-label="Search challenges" placeholder="Search challenges" value={search} onChange={e => setSearch(e.target.value)} />
@@ -89,13 +72,13 @@ export default function Challenges() {
           {visible.map(c => <ChallengeCard key={c.id} challenge={c} currentUserId={userId} isOpen={c.id === openId} onOpen={() => setOpenId(c.id)} />)}
         </div>
       ) : challenges.length === 0 ? (
-        <Empty title="No challenges yet">You’ll get a notification when the first one is published.</Empty>
+        <Empty title="No challenges yet">Check back soon.</Empty>
       ) : (
         <Empty
           title="No challenges match"
-          action={<button className="btn btn--secondary" onClick={() => { setSearch(''); setFilter('all'); setMinPoints(0); }}>Clear filters</button>}
+          action={<button className="btn btn--secondary" onClick={() => { setSearch(''); setMinPoints(0); }}>Clear search</button>}
         >
-          Try another filter or search term.
+          Try another search term or points.
         </Empty>
       )}
 

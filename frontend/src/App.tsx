@@ -14,11 +14,9 @@ const MyTeam        = lazy(() => import('./pages/MyTeam'));
 const NewsFeed      = lazy(() => import('./pages/NewsFeed'));
 const Leaderboard   = lazy(() => import('./pages/Leaderboard'));
 const Profile       = lazy(() => import('./pages/Profile'));
-const Notifications = lazy(() => import('./pages/Notifications'));
 const AllChallenges   = lazy(() => import('./pages/admin/AllChallenges'));
 const CreateChallenge = lazy(() => import('./pages/admin/CreateChallenge'));
 const SubmissionReview = lazy(() => import('./pages/admin/SubmissionReview'));
-const Analytics       = lazy(() => import('./pages/admin/Analytics'));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -39,7 +37,7 @@ function DefaultRedirect() {
 }
 
 function Layout() {
-  const { unreadCount, pendingReviewCount } = useAppContext();
+  const { pendingReviewCount } = useAppContext();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false); // phones only
   const contentRef = useRef<HTMLDivElement>(null);
@@ -57,10 +55,10 @@ function Layout() {
   return (
     <div className="shell">
       <a className="skip-link" href="#content">Skip to content</a>
-      <Sidebar open={menuOpen} unreadCount={unreadCount} pendingReviewCount={pendingReviewCount} onNavigate={() => setMenuOpen(false)} />
+      <Sidebar open={menuOpen} pendingReviewCount={pendingReviewCount} onNavigate={() => setMenuOpen(false)} />
       {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
       <div className="app-content" ref={contentRef}>
-        <TopNav unreadCount={unreadCount} menuOpen={menuOpen} onMenu={() => setMenuOpen(o => !o)} />
+        <TopNav menuOpen={menuOpen} onMenu={() => setMenuOpen(o => !o)} />
         <main className="wrap" id="content" tabIndex={-1}>
           <Suspense fallback={<Loading label="Loading…" />}>
             <Outlet />
@@ -98,13 +96,11 @@ export default function App() {
           <Route path="/news" element={<NewsFeed />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/notifications" element={<Notifications />} />
 
           {/* Admin routes */}
           <Route path="/admin/challenges" element={<RequireAdmin><AllChallenges /></RequireAdmin>} />
           <Route path="/admin/create" element={<RequireAdmin><CreateChallenge /></RequireAdmin>} />
           <Route path="/admin/review" element={<RequireAdmin><SubmissionReview /></RequireAdmin>} />
-          <Route path="/admin/analytics" element={<RequireAdmin><Analytics /></RequireAdmin>} />
 
           {/* Catch-all */}
           <Route path="*" element={<DefaultRedirect />} />

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getChallenges, getMyPicks, getMySubmissions, unpickChallenge } from '../api/client';
+import { getChallenges, getMyPicks, getMySubmissions, unpickChallenge, withMySubmissions } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { Challenge, Submission } from '../types';
 import { apiError, dueText, myShare } from '../lib/format';
@@ -18,7 +18,7 @@ const GROUPS = [
 ] as const;
 
 export default function MyChallenges() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [challenges, setChallenges] = useState<Challenge[] | null>(null);
   const [picks, setPicks] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<MySubmission[]>([]);
@@ -35,7 +35,7 @@ export default function MyChallenges() {
       setPicks(mine);
       setSubmissions(subs);
       // The API removes the pick once work is approved, so a submission counts too
-      setChallenges(all.filter((c: Challenge) => mine.includes(c.id) || c.my_submission_status));
+      setChallenges((isAdmin ? withMySubmissions(all, subs) : all).filter((c: Challenge) => mine.includes(c.id) || c.my_submission_status));
     } catch {
       setLoadError(true);
     }

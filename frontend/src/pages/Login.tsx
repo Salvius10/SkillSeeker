@@ -29,7 +29,7 @@ export default function Login() {
   return (
     <main className="login">
       <section className="login__brand">
-        <div className="brand"><span className="brand__mark" aria-hidden>S</span>Skill Seeker</div>
+        <div className="brand"><span className="brand__mark" aria-hidden>G</span>Ganit Quest</div>
         <h1>Solve technical challenges and earn points</h1>
         <div className="login__scoring">
           <p className="login__lead">Every challenge has a set number of points. The earlier your work is approved, the more you keep.</p>

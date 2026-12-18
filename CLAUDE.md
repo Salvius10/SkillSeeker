@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Skill Seeker is a full-stack internal challenge platform for ~200 DevOps/engineering teams. Employees earn points by completing technical challenges posted by admins. Two roles: **employee** (browse/submit) and **admin** (create/review/analyze). The UI design was imported from a Claude Design prototype (project ID: `4784490b-f9f7-4f1a-9ca8-708d6f5d34b8`).
+Ganit Quest is a full-stack internal challenge platform for ~200 DevOps/engineering teams. Employees earn points by completing technical challenges posted by admins. Two roles: **employee** (browse/submit) and **admin** (create/review/analyze). The UI design was imported from a Claude Design prototype (project ID: `4784490b-f9f7-4f1a-9ca8-708d6f5d34b8`).
 
 ## Monorepo structure
 
@@ -60,13 +60,16 @@ Neither project has a test suite yet.
 
 `react-router-dom`. `App.tsx` defines the routes inside one shell (`Sidebar`, `TopNav`, a scrolling `.app-content`); admin routes are wrapped in `RequireAdmin`. Page titles live in `PAGE_META` in `components/TopNav.tsx`, so a new page needs a route, a sidebar link and an entry there.
 
-- Employee: `/challenges`, `/my-challenges`, `/my-team`, `/news`, `/leaderboard`, `/profile`, `/notifications` → `pages/`
-- Admin: `/admin/challenges`, `/admin/create`, `/admin/review`, `/admin/analytics` → `pages/admin/`
+- Employee: `/challenges`, `/my-challenges`, `/my-team`, `/news`, `/leaderboard`, `/profile` → `pages/`
+- Admin: `/admin/challenges`, `/admin/create`, `/admin/review` → `pages/admin/`
+
+There is no notifications page or analytics page any more. The backend still records notifications and serves `/notifications` and `/analytics`, but the frontend only uses the notification stream, for the admin's live review count.
 
 ### State management
 
 - `AuthContext` (`context/AuthContext.tsx`) — current user, token, login/logout. Persists token in localStorage.
-- `AppContext` (`context/AppContext.tsx`) — unread notification and pending review counts shared by the sidebar and top bar.
+  - Admins can switch to employee view ("View as" in the sidebar, for testing; kept per tab in sessionStorage). `user.role` then reads `'employee'` so every screen follows, and `isAdmin` keeps the real role. The server still sees an admin and leaves out `my_submission_*` on challenges, so pages fill those in with `withMySubmissions` from `api/client.ts`.
+- `AppContext` (`context/AppContext.tsx`) — the admin's count of submissions waiting for review, kept live from the notification stream.
 - No global state library. All data fetched per-page with `useEffect` + the API client functions.
 
 ### Backend route structure
@@ -79,8 +82,9 @@ All routes are registered in `backend/src/index.ts`. Each route file exports an 
 | `challenges.ts` | `/challenges` | GET enriches with `entry_count`, `my_submission_status`, `my_submission_id`, `my_submission_type`; POST auto-creates a news post |
 | `submissions.ts` | `/submissions` | Approval: `increment_points` RPC + news post + SSE notification; Rejection: thread message + SSE notification; also handles `/:id/messages`, `/:id/resubmit` |
 | `picks.ts` | `/picks` | Employee must pick a challenge before submitting — `GET /my`, `POST /`, `DELETE /:challengeId` |
-| `leaderboard.ts` | `/leaderboard` | Queries `users` table ordered by `points DESC`, joins submission count |
+| `leaderboard.ts` | `/leaderboard` | Employees with points, highest first; people level on points share a place (1, 2, 2, 4), and `/profile` places people the same way. All time uses `users.points`; `?period=month` adds up this month's `points_awarded`, split across `team_member_ids` the way approval split it. Reads in pages of 1,000 rows |
 | `news.ts` | `/news` | Aggregates reaction counts; toggling same reaction type removes it; reactions emit SSE notifications |
+| `samples.ts` | `/challenges/:id/samples` | Sample input files: `GET` (links that last an hour, for anyone who can see the challenge), `POST` (admin; the raw file as `application/octet-stream`, its name in `X-File-Name`), `DELETE /:fileId` (admin) |
 | `notifications.ts` | `/notifications` | `GET /stream` SSE endpoint for real-time push; `PUT /read-all`; `PUT /:id/read` for single-read |
 | `analytics.ts` | `/analytics` | Admin-only; approval_rate, pending_count, top_employees, submissions_by_week, team_stats + existing KPIs |
 | `profile.ts` | `/profile` | Returns user + submissions + badges + computed rank + total_employees |
@@ -91,7 +95,7 @@ All routes are registered in `backend/src/index.ts`. Each route file exports an 
 
 ### Challenge status: draft → open ⇄ closed
 
-`challenges.status` is `'draft' | 'open' | 'closed'`. Drafts skip required-field checks, announce nothing, and are left out of `GET /challenges` unless an admin passes `includeDrafts=true`. Moving `draft → open` in `PUT /challenges/:id` validates the challenge, then creates the news post and notifies employees. A published challenge can't go back to draft. Admins resume a draft at `/admin/create?draft=<id>`, and `ChallengePreview` renders the same `ChallengeCard` and `ChallengeModal` employees see.
+`challenges.status` is `'draft' | 'open' | 'closed'`. Drafts skip required-field checks, announce nothing, and are left out of `GET /challenges` unless an admin passes `includeDrafts=true`. Moving `draft → open` in `PUT /challenges/:id` validates the challenge, then creates the news post and notifies employees. A published challenge can't go back to draft. Drafts live on Create Challenge, under its Drafts tab (`components/admin/DraftList.tsx`), never on All Challenges; an admin resumes one at `/admin/create?draft=<id>`, and `ChallengePreview` renders the same `ChallengeCard` and `ChallengeModal` employees see.
 
 Challenge points are editable after publishing, so report past earnings from `submissions.points_awarded`, never from `challenges.points`.
 
@@ -106,6 +110,10 @@ After admin reviews (approve/reject), employees see a "View thread" button on th
 ### Submission formats
 
 `submission_type` column on `submissions`: `'text' | 'github_url' | 'presentation_url' | 'folder_url'` — all URL-based (no file storage). Selected via radio-style buttons in the submit form and resubmit panel.
+
+### Sample inputs on challenges
+
+Admins can attach a sample input to a challenge: `challenges.sample_text`, plus up to 10 images or documents (10 MB each) listed in `challenges.sample_files` (`{ id, name, type, size, path }`). The files live in the private Supabase storage bucket `challenge-samples` and are only reached through short-lived signed links. The allowed types are in `backend/src/routes/samples.ts` and `frontend/src/lib/samples.ts`: change both together. In the forms, `useSampleFiles` in `components/admin/SampleInputs.tsx` holds new and removed files until the challenge is saved; Create Challenge saves a draft, uploads, then publishes, so employees never see a challenge without its files. Deleting a challenge removes its files.
 
 ### Database (Supabase / PostgreSQL)
 

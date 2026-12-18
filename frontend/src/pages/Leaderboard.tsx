@@ -30,14 +30,26 @@ export default function Leaderboard() {
   const myIndex = entries?.findIndex(e => e.user_id === user?.id) ?? -1;
   const me = entries?.[myIndex];
   const ahead = me && entries!.slice(0, myIndex).reverse().find(e => e.points > me.points);
+  const joint = me && entries!.filter(e => e.rank === me.rank).length > 1;
+  const offBoard = entries && !me && user?.role === 'employee'; // nobody with 0 points is listed
 
   return (
     <>
-      {me && me.points > 0 && (
+      {me && (
         <section className="standing">
           <div>
-            <h2>You’re {ordinal(me.rank)}{when} with {me.points.toLocaleString()} pts</h2>
+            <h2>You’re {joint && 'joint '}{ordinal(me.rank)}{when} with {me.points.toLocaleString()} pts</h2>
             <p>{ahead ? `${(ahead.points - me.points).toLocaleString()} more to catch up with ${ahead.name}.` : 'Nobody has more.'}</p>
+          </div>
+          <Link to="/challenges" className="btn btn--light">Browse challenges</Link>
+        </section>
+      )}
+
+      {offBoard && (
+        <section className="standing">
+          <div>
+            <h2>{period === 'month' ? 'No points for you this month yet' : 'You’re not on the board yet'}</h2>
+            <p>Get a submission approved to earn points and join.</p>
           </div>
           <Link to="/challenges" className="btn btn--light">Browse challenges</Link>
         </section>

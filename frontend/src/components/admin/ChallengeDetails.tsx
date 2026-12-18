@@ -3,15 +3,13 @@ import { Link } from 'react-router-dom';
 import { deleteChallenge, updateChallenge } from '../../api/client';
 import type { Challenge } from '../../types';
 import type { Crew, Entry } from '../../lib/crew';
-import { missingFields } from '../../lib/draft';
 import { apiError, daysLeft, dueText, ordinal, plural, prizeText, shortDate } from '../../lib/format';
 import ChallengeHead from '../ChallengeHead';
+import SampleList from '../SampleList';
 import Dialog from '../Dialog';
 import { Avatar, Fact, Notice, Status } from '../kit';
 import { Switch } from '../smoothui';
 import EditChallenge from './EditChallenge';
-
-const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 function Entries({ entries, note }: { entries: Entry[]; note?: (index: number) => string }) {
   return (
@@ -41,9 +39,7 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
   const [error, setError] = useState('');
 
   const isOpen = c.status === 'open';
-  const isDraft = c.status === 'draft';
   const entries = c.entry_count ?? 0;
-  const missing = missingFields(c);
   const days = c.due_date ? daysLeft(c.due_date) : null;
 
   const run = async (action: () => Promise<unknown>, fallback: string) => {
@@ -63,26 +59,21 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
         <div className="dialog__body detail">
           {c.description && <p className="prose">{c.description}</p>}
           <dl className="facts">
-            {isDraft ? (
-              <Fact label="Still needed">{missing.length ? sentence(missing.join(', ')) : 'Nothing, it’s ready to publish'}</Fact>
-            ) : (
-              <>
-                <Fact label="Points">{prizeText(c.points, isOpen ? c.approved_count ?? 0 : 0)}</Fact>
-                <Fact label="Due">{c.due_date ? `${shortDate(c.due_date)}${isOpen && days !== null && days > 1 ? `, ${days} days left` : ''}` : dueText(null)}</Fact>
-                {(crew.working.length > 0 || (!crew.review.length && !crew.finished.length)) && (
-                  <Fact label="Working on it">{crew.working.length ? <Entries entries={crew.working} /> : isOpen ? 'Nobody yet' : 'Nobody'}</Fact>
-                )}
-                {crew.review.length > 0 && <Fact label="To review"><Entries entries={crew.review} /></Fact>}
-                {crew.finished.length > 0 && <Fact label="Finished"><Entries entries={crew.finished} note={i => ordinal(i + 1)} /></Fact>}
-                <Fact label="Open to employees">
-                  <Switch
-                    checked={isOpen} label="Open to employees" disabled={busy}
-                    onChange={open => run(() => updateChallenge(c.id, { status: open ? 'open' : 'closed' }), `Could not ${open ? 'reopen' : 'close'} it. Try again.`)}
-                  />
-                </Fact>
-              </>
+            <Fact label="Points">{prizeText(c.points, isOpen ? c.approved_count ?? 0 : 0)}</Fact>
+            <Fact label="Due">{c.due_date ? `${shortDate(c.due_date)}${isOpen && days !== null && days > 1 ? `, ${days} days left` : ''}` : dueText(null)}</Fact>
+            {(crew.working.length > 0 || (!crew.review.length && !crew.finished.length)) && (
+              <Fact label="Working on it">{crew.working.length ? <Entries entries={crew.working} /> : isOpen ? 'Nobody yet' : 'Nobody'}</Fact>
             )}
+            {crew.review.length > 0 && <Fact label="To review"><Entries entries={crew.review} /></Fact>}
+            {crew.finished.length > 0 && <Fact label="Finished"><Entries entries={crew.finished} note={i => ordinal(i + 1)} /></Fact>}
+            <Fact label="Open to employees">
+              <Switch
+                checked={isOpen} label="Open to employees" disabled={busy}
+                onChange={open => run(() => updateChallenge(c.id, { status: open ? 'open' : 'closed' }), `Could not ${open ? 'reopen' : 'close'} it. Try again.`)}
+              />
+            </Fact>
           </dl>
+          <SampleList challenge={c} />
         </div>
 
         <div className="dialog__foot">
@@ -99,9 +90,8 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
             </>
           ) : (
             <>
-              {isDraft && <Link className="btn btn--primary" to={`/admin/create?draft=${c.id}`}>Continue draft</Link>}
               {crew.review.length > 0 && <Link className="btn btn--primary" to="/admin/review">Review work</Link>}
-              {!isDraft && <button className="btn btn--secondary" onClick={() => setMode('edit')}>Edit</button>}
+              <button className="btn btn--secondary" onClick={() => setMode('edit')}>Edit</button>
               <button className="btn btn--quiet dialog__end" onClick={() => setMode('delete')}>Delete</button>
             </>
           )}
@@ -113,12 +103,10 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
   return (
     <Dialog labelledBy={titleId} morphId={c.id} onClose={onClose}>
       <div className="dialog__panel">
-        <ChallengeHead challenge={c} titleId={titleId} morphs onClose={onClose}>
-          {isDraft && <Status kind="draft" />}
+        <ChallengeHead challenge={c} titleId={titleId} morphs urgent={isOpen && c.priority === 'urgent'} onClose={onClose}>
           {c.status === 'closed' && <Status kind="closed" />}
-          {isOpen && c.priority === 'urgent' && <Status kind="urgent" />}
           <span>{c.category}</span>
-          <span>{isDraft ? 'Only admins can see it' : `Posted ${shortDate(c.created_at)}`}</span>
+          <span>Posted {shortDate(c.created_at)}</span>
         </ChallengeHead>
         {body}
       </div>

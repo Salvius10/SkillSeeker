@@ -5,6 +5,8 @@ import { getChallengeTeam, getTeamInviteCode, submitChallenge } from '../api/cli
 import { apiError, dueText, prizeText } from '../lib/format';
 import { Avatar, Fact, Notice, Status } from './kit';
 import ChallengeHead from './ChallengeHead';
+import { needsAttention } from './ChallengeCard';
+import SampleList from './SampleList';
 import Dialog from './Dialog';
 import SubmitForm from './SubmitForm';
 
@@ -73,8 +75,7 @@ export default function ChallengeModal({
 
   const panel = (
     <div className={`dialog__panel${preview ? ' dialog__panel--static' : ''}`}>
-      <ChallengeHead challenge={challenge} titleId={titleId} morphs={morphs} closeDisabled={preview} onClose={onClose}>
-        {challenge.priority === 'urgent' && isOpen && <Status kind="urgent" />}
+      <ChallengeHead challenge={challenge} titleId={titleId} morphs={morphs} urgent={needsAttention(challenge)} closeDisabled={preview} onClose={onClose}>
         {!isOpen && <Status kind="closed" />}
         {submission ? <Status kind={submission} /> : isPicked && <Status kind="picked" />}
         <span>{challenge.category}</span>
@@ -103,6 +104,8 @@ export default function ChallengeModal({
             <p className="prose">{challenge[key]}</p>
           </section>
         ))}
+
+        <SampleList challenge={challenge} preview={preview} />
 
         {canSubmit && !submitting && (
           <section className="box">

@@ -4,6 +4,7 @@ import type { Challenge } from '../../types';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
 import { apiError } from '../../lib/format';
 import { Choices, Notice } from '../kit';
+import SampleInputs, { useSampleFiles } from './SampleInputs';
 
 const MAX_POINTS = 10000;
 
@@ -17,6 +18,7 @@ interface EditForm {
   priority: 'normal' | 'urgent';
   due_date: string;
   points: string;
+  sample_text: string;
 }
 
 export default function EditChallenge({ challenge: c, onSaved, onCancel }: { challenge: Challenge; onSaved: () => void; onCancel: () => void }) {
@@ -30,12 +32,14 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
     priority: c.priority,
     due_date: c.due_date ? c.due_date.slice(0, 10) : '',
     points: String(c.points),
+    sample_text: c.sample_text ?? '',
   });
+  const samples = useSampleFiles(c.sample_files);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Plain text fields share a name with their form key
-  const bind = (key: Exclude<keyof EditForm, 'allowed_submission_types'>) => ({
+  const bind = (key: Exclude<keyof EditForm, 'allowed_submission_types' | 'sample_text'>) => ({
     className: 'input',
     value: form[key],
     onChange: (e: { target: { value: string } }) => setForm(f => ({ ...f, [key]: e.target.value })),
@@ -60,9 +64,16 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
     setSaving(true);
     try {
       await updateChallenge(c.id, form);
-      onSaved();
     } catch (err) {
       setError(apiError(err, 'Could not save the changes. Try again.'));
+      setSaving(false);
+      return;
+    }
+    try {
+      await samples.sync(c.id);
+      onSaved();
+    } catch (err) {
+      setError(apiError(err, 'The changes are saved, but a sample file could not be updated. Save again to retry.'));
       setSaving(false);
     }
   };
@@ -91,6 +102,7 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
             }))}
           />
         </div>
+        <SampleInputs text={form.sample_text} onText={sample_text => setForm(f => ({ ...f, sample_text }))} samples={samples} />
       </div>
       <div className="dialog__foot">
         {error && <Notice>{error}</Notice>}

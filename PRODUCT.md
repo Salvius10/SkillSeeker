@@ -10,7 +10,7 @@ DevOps and engineering employees (~200 people) at one company. Two roles: **empl
 
 ## Product Purpose
 
-Skill Seeker is an internal challenge platform that motivates engineering skill growth through friendly competition. Employees earn points by completing technical challenges posted by admins. The program runs continuously; success looks like high participation rates, timely admin reviews, and employees who return week after week to pick up new work.
+Ganit Quest is an internal challenge platform that motivates engineering skill growth through friendly competition. Employees earn points by completing technical challenges posted by admins. The program runs continuously; success looks like high participation rates, timely admin reviews, and employees who return week after week to pick up new work.
 
 ## Brand Personality
 
@@ -20,7 +20,7 @@ The platform should feel like the best-designed internal tool the team has ever 
 
 ## Anti-references
 
-- **Corporate HR portals** (SAP SuccessFactors, Workday): sterile gray enterprise grids, form-heavy flows, no personality. Skill Seeker must feel nothing like these.
+- **Corporate HR portals** (SAP SuccessFactors, Workday): sterile gray enterprise grids, form-heavy flows, no personality. Ganit Quest must feel nothing like these.
 
 ## Design Principles
 
