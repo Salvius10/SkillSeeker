@@ -85,7 +85,7 @@ export default function SubmissionReview() {
 
   if (submissions.length === 0) {
     return (
-      <Empty title="Nothing to review" action={<Link className="btn btn--secondary" to="/admin/challenges">Go to All Challenges</Link>}>
+      <Empty title="Nothing to review" action={<Link className="btn btn--secondary" to="/admin/challenges">Go to All Quests</Link>}>
         New submissions and revisions show up here.
       </Empty>
     );

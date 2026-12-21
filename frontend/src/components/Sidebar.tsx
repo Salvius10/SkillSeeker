@@ -27,13 +27,13 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
 
   const items: { to: string; icon: IconType; label: string; count?: number }[] = user?.role === 'admin'
     ? [
-        { to: '/admin/challenges', icon: Challenges, label: 'All Challenges' },
-        { to: '/admin/create', icon: Plus, label: 'Create Challenge' },
+        { to: '/admin/challenges', icon: Challenges, label: 'All Quests' },
+        { to: '/admin/create', icon: Plus, label: 'Create Quest' },
         { to: '/admin/review', icon: Review, label: 'Submission Review', count: pendingReviewCount },
         { to: '/leaderboard', icon: Trophy, label: 'Leaderboard' },
       ]
     : [
-        { to: '/challenges', icon: Challenges, label: 'All Challenges' },
+        { to: '/challenges', icon: Challenges, label: 'All Quests' },
         { to: '/my-challenges', icon: Bookmark, label: 'My Challenges' },
         { to: '/my-team', icon: Users, label: 'My Team' },
         { to: '/news', icon: News, label: 'News Feed' },

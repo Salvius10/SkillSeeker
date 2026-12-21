@@ -5,7 +5,7 @@ import { getChallengeTeam, getTeamInviteCode, submitChallenge } from '../api/cli
 import { apiError, dueText, prizeText } from '../lib/format';
 import { Avatar, Fact, Notice, Status } from './kit';
 import ChallengeHead from './ChallengeHead';
-import { needsAttention } from './ChallengeCard';
+import { ChallengeTags } from './ChallengeCard';
 import SampleList from './SampleList';
 import Dialog from './Dialog';
 import SubmitForm from './SubmitForm';
@@ -75,10 +75,12 @@ export default function ChallengeModal({
 
   const panel = (
     <div className={`dialog__panel${preview ? ' dialog__panel--static' : ''}`}>
-      <ChallengeHead challenge={challenge} titleId={titleId} morphs={morphs} urgent={needsAttention(challenge)} closeDisabled={preview} onClose={onClose}>
-        {!isOpen && <Status kind="closed" />}
-        {submission ? <Status kind={submission} /> : isPicked && <Status kind="picked" />}
-        <span>{challenge.category}</span>
+      {/* The same line of tags as on the card */}
+      <ChallengeHead challenge={challenge} titleId={titleId} morphs={morphs} closeDisabled={preview} onClose={onClose}>
+        <ChallengeTags challenge={challenge}>
+          {!isOpen && <Status kind="closed" />}
+          {submission ? <Status kind={submission} /> : isPicked && <Status kind="picked" />}
+        </ChallengeTags>
       </ChallengeHead>
       <div className="dialog__body detail">
         <dl className="facts">

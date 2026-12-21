@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { getChallenges, getSubmissions } from '../../api/client';
+import { useAppContext } from '../../context/AppContext';
 import type { Challenge, Submission } from '../../types';
 import { crewOf, type Crew } from '../../lib/crew';
 import { dueText } from '../../lib/format';
@@ -14,7 +15,7 @@ import { Coins } from '../../components/pixel';
 const isUrgent = (c: Challenge) => c.status === 'open' && c.priority === 'urgent';
 
 // One list, no filters: work waiting for a review comes first, then urgent, open and closed.
-// Drafts are on Create Challenge.
+// Drafts are on Create Quest.
 const rank = (c: Challenge, crew: Crew) =>
   crew.review.length ? 0 : isUrgent(c) ? 1 : c.status === 'open' ? 2 : 3;
 
@@ -45,6 +46,15 @@ export default function AllChallenges() {
 
   useEffect(() => { load(); }, []);
 
+  // The top bar shows the points of every quest listed here (open and closed; drafts aren't listed)
+  const { setQuestTotal } = useAppContext();
+  const totalPoints = data?.challenges.reduce((sum, c) => sum + c.points, 0);
+  const count = data?.challenges.length;
+  useEffect(() => {
+    setQuestTotal(totalPoints === undefined || count === undefined ? null : { points: totalPoints, count });
+  }, [totalPoints, count, setQuestTotal]);
+  useEffect(() => () => setQuestTotal(null), [setQuestTotal]);
+
   if (!data) {
     return loadError
       ? <Empty title="Could not load challenges" action={<button className="btn btn--primary" onClick={load}>Try again</button>}>Check your connection, then try again.</Empty>
@@ -53,8 +63,8 @@ export default function AllChallenges() {
 
   if (data.challenges.length === 0) {
     return (
-      <Empty title="No challenges yet" action={<Link className="btn btn--primary" to="/admin/create">Create challenge</Link>}>
-        Write one in Create Challenge. Drafts wait there until you publish them.
+      <Empty title="No challenges yet" action={<Link className="btn btn--primary" to="/admin/create">Create quest</Link>}>
+        Write one in Create Quest. Drafts wait there until you publish them.
       </Empty>
     );
   }

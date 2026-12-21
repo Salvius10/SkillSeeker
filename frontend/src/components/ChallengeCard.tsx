@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import type { Challenge } from '../types';
 import { dueText, plural } from '../lib/format';
 import ChallengeIcon from './ChallengeIcon';
-import { NextPoints, Status, UrgentTag, type StatusKind } from './kit';
+import { NextPoints, Status, Tag, UrgentTag, type StatusKind } from './kit';
 import { AvatarGroup, morph, SPRING } from './smoothui';
 
 const isMine = (c: Challenge, userId: string) => !!c.pickers?.some(p => p.id === userId);
@@ -18,6 +19,17 @@ function cardStatus(c: Challenge, userId: string): StatusKind | null {
 export const needsAttention = (c: Challenge) =>
   c.priority === 'urgent' && c.status === 'open' && !c.my_submission_status;
 
+/** The line under a challenge's title, on its card and in its dialog: category and Urgent as tags, then where it stands. */
+export function ChallengeTags({ challenge: c, children }: { challenge: Challenge; children?: ReactNode }) {
+  return (
+    <div className="tags">
+      {c.category && <Tag>{c.category}</Tag>}
+      {needsAttention(c) && <UrgentTag />}
+      {children}
+    </div>
+  );
+}
+
 interface Props {
   challenge: Challenge;
   currentUserId: string;
@@ -30,23 +42,18 @@ export default function ChallengeCard({ challenge: c, currentUserId, isOpen = fa
   const pickers = c.pickers ?? [];
   const ids = onOpen ? morph(c.id) : undefined;
   const title = <motion.span layoutId={ids?.title} layout={ids && 'position'} transition={SPRING}>{c.title}</motion.span>;
-  const urgent = needsAttention(c) && <UrgentTag />;
 
   return (
     <article className={`ccard${onOpen ? ' ccard--link' : ''}${isOpen ? ' is-open' : ''}`}>
       <motion.span className="ccard__card" layoutId={ids?.card} style={{ borderRadius: 0 }} transition={SPRING} />
-      <div className="ccard__top">
+      {/* Title and points on the first line, the tags under the title */}
+      <div className="ccard__head">
         <ChallengeIcon challenge={c} layoutId={ids?.icon} />
-        <div className="ccard__tags">
-          <span>{c.category}</span>
-          {status && <Status kind={status} />}
-        </div>
+        {/* The button's hit area covers the whole card, see .ccard h3 button::after */}
+        <h3>{onOpen ? <button type="button" aria-haspopup="dialog" onClick={onOpen}>{title}</button> : title}</h3>
         {status !== 'approved' && <NextPoints base={c.points} approved={c.approved_count ?? 0} />}
+        <ChallengeTags challenge={c}>{status && <Status kind={status} />}</ChallengeTags>
       </div>
-      {/* The button's hit area covers the whole card, see .ccard h3 button::after */}
-      <h3>
-        {onOpen ? <button type="button" aria-haspopup="dialog" onClick={onOpen}>{title}{urgent}</button> : <>{title}{urgent}</>}
-      </h3>
       <p className="clamp-2">{c.description}</p>
       <div className="ccard__foot">
         {pickers.length > 0

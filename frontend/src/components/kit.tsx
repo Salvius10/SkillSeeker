@@ -30,8 +30,11 @@ export function Status({ kind }: { kind: StatusKind }) {
   return <span className={`status status--${STATUS[kind].tone}`}>{STATUS[kind].label}</span>;
 }
 
-/** Beside the title of an urgent challenge that is still open. */
+/** Marks an urgent challenge that is still open: beside its title, or in a row of tags. */
 export const UrgentTag = () => <span className="urgent-tag">Urgent</span>;
+
+/** A plain label in a row of tags, such as a challenge's category. */
+export const Tag = ({ children }: { children: ReactNode }) => <span className="tag">{children}</span>;
 
 /** What the next person to finish would earn. */
 export function NextPoints({ base, approved }: { base: number; approved: number }) {

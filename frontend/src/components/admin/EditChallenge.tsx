@@ -14,6 +14,7 @@ interface EditForm {
   acceptance_criteria: string;
   output_format: string;
   allowed_submission_types: string[];
+  category: string;
   status: 'open' | 'closed';
   priority: 'normal' | 'urgent';
   due_date: string;
@@ -28,6 +29,7 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
     acceptance_criteria: c.acceptance_criteria,
     output_format: c.output_format,
     allowed_submission_types: c.allowed_submission_types?.length ? c.allowed_submission_types : SUBMISSION_FORMATS.map(f => f.key),
+    category: c.category ?? '',
     status: c.status === 'closed' ? 'closed' : 'open',
     priority: c.priority,
     due_date: c.due_date ? c.due_date.slice(0, 10) : '',
@@ -82,6 +84,8 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
     <form className="dialog__form" onSubmit={save} noValidate>
       <div className="dialog__body form">
         <label className="field"><span className="field__label">Title</span><input {...bind('title')} autoFocus /></label>
+        {/* Left blank, the server files it under General, as Create Quest does */}
+        <label className="field"><span className="field__label">Category <span>(optional)</span></span><input {...bind('category')} placeholder="General" /></label>
         <div className="form__row">
           <label className="field"><span className="field__label">Points</span><select {...bind('points')}>{pointChoices(form.points).map(n => <option key={n} value={n}>{n}</option>)}</select></label>
           <label className="field"><span className="field__label">Status</span><select {...bind('status')}><option value="open">Open</option><option value="closed">Closed</option></select></label>
