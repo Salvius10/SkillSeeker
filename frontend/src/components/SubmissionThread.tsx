@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { X } from './icons';
 import { getSubmissionMessages, postSubmissionMessage, resubmitChallenge } from '../api/client';
 import type { Challenge, SubmissionMessage } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -40,7 +40,7 @@ export default function SubmissionThread({ challenge, onClose }: Props) {
               <span>Submitted as {SUBMISSION_FORMATS.find(f => f.key === challenge.my_submission_type)?.label ?? 'Text'}</span>
             </div>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} aria-hidden /></button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close"><X aria-hidden /></button>
         </div>
 
         <div className="dialog__body">

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, PartyPopper } from 'lucide-react';
+import { Celebrate, CommentIcon } from '../components/icons';
+import { Coins } from '../components/pixel';
 import { getLeaderboard, getNews, reactToPost, getNewsComments, postNewsComment } from '../api/client';
 import type { LeaderboardEntry, NewsComment, NewsPost } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { plural, timeAgo } from '../lib/format';
-import { Avatar, Composer, Empty, Loading, Message, Meta, Notice } from '../components/kit';
+import { Avatar, Composer, Earned, Empty, Loading, Message, Meta, Notice } from '../components/kit';
 
 const PAGE = 20;
 
@@ -43,7 +44,7 @@ function Post({ post: initial, userId }: { post: NewsPost; userId?: string }) {
           <b>{post.user_id === userId ? 'You' : name}</b> {isNew ? 'posted a challenge' : 'completed a challenge'}
           <Meta items={[post.author?.team, timeAgo(post.created_at)]} />
         </div>
-        {post.points_awarded > 0 && <div className="points"><span className="points__value">+{post.points_awarded.toLocaleString()}</span> pts</div>}
+        {post.points_awarded > 0 && <Earned value={post.points_awarded} />}
       </div>
 
       <h2>{titleOf(post)}</h2>
@@ -52,10 +53,10 @@ function Post({ post: initial, userId }: { post: NewsPost; userId?: string }) {
       <div className="post__actions">
         {/* Flip straight away, and back again if the API refuses */}
         <button className="react" aria-pressed={celebrated} onClick={() => { flip(); reactToPost(post.id, 'celebrate').catch(flip); }}>
-          <PartyPopper size={18} aria-hidden />Celebrate{post.celebrate_count > 0 && <span>{post.celebrate_count}</span>}
+          <Celebrate aria-hidden />Celebrate{post.celebrate_count > 0 && <span>{post.celebrate_count}</span>}
         </button>
         <button className="react" aria-expanded={open} onClick={toggleComments}>
-          <MessageCircle size={18} aria-hidden />Comment{post.comment_count > 0 && <span>{post.comment_count}</span>}
+          <CommentIcon aria-hidden />Comment{post.comment_count > 0 && <span>{post.comment_count}</span>}
         </button>
       </div>
 
@@ -149,7 +150,7 @@ export default function NewsFeed() {
               <div className="panel__head"><h2>Top this month</h2></div>
               <ol>
                 {leaders.map(e => (
-                  <li key={e.user_id}><span className="rail__place">{e.rank}</span><span className="rail__name">{e.user_id === user?.id ? 'You' : e.name}</span><b>{e.points.toLocaleString()} pts</b></li>
+                  <li key={e.user_id}><span className="rail__place">{e.rank}</span><span className="rail__name">{e.user_id === user?.id ? 'You' : e.name}</span><b><Coins value={e.points} /></b></li>
                 ))}
               </ol>
               <div className="rail__foot"><Link className="link" to="/leaderboard">See the leaderboard</Link></div>

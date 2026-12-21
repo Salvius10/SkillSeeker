@@ -6,6 +6,7 @@ import { useAppContext } from './context/AppContext';
 import Sidebar from './components/Sidebar';
 import TopNav from './components/TopNav';
 import { Loading } from './components/kit';
+import { Ground, World } from './components/pixel';
 import Login from './pages/Login';
 
 const Challenges    = lazy(() => import('./pages/Challenges'));
@@ -57,13 +58,21 @@ function Layout() {
       <a className="skip-link" href="#content">Skip to content</a>
       <Sidebar open={menuOpen} pendingReviewCount={pendingReviewCount} onNavigate={() => setMenuOpen(false)} />
       {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
-      <div className="app-content" ref={contentRef}>
-        <TopNav menuOpen={menuOpen} onMenu={() => setMenuOpen(o => !o)} />
-        <main className="wrap" id="content" tabIndex={-1}>
-          <Suspense fallback={<Loading label="Loading…" />}>
-            <Outlet />
-          </Suspense>
-        </main>
+      {/* The sky stays put while the page scrolls over it; the ground is the end of every page */}
+      <div className="stage">
+        <World />
+        <div className="app-content" ref={contentRef}>
+          <TopNav menuOpen={menuOpen} onMenu={() => setMenuOpen(o => !o)} />
+          <main className="wrap" id="content" tabIndex={-1}>
+            <Suspense fallback={<Loading label="Loading…" />}>
+              {/* Keyed by page, so each new page comes in from below */}
+              <div key={pathname} className="page-in">
+                <Outlet />
+              </div>
+            </Suspense>
+          </main>
+          <Ground />
+        </div>
       </div>
     </div>
   );

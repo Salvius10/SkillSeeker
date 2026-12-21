@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { X } from './icons';
 import type { Challenge } from '../types';
 import ChallengeIcon from './ChallengeIcon';
 import { UrgentTag } from './kit';
@@ -26,7 +26,7 @@ export default function ChallengeHead({ challenge: c, titleId, morphs, urgent = 
         <motion.h2 id={titleId} layoutId={ids?.title} layout={ids && 'position'} transition={SPRING}>{c.title || 'Untitled draft'}{urgent && <UrgentTag />}</motion.h2>
         <div className="meta">{children}</div>
       </div>
-      <button className="icon-btn" onClick={onClose} disabled={closeDisabled} aria-label="Close"><X size={20} aria-hidden /></button>
+      <button className="icon-btn" onClick={onClose} disabled={closeDisabled} aria-label="Close"><X aria-hidden /></button>
     </header>
   );
 }

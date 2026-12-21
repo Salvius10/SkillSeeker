@@ -37,7 +37,7 @@ export default function Dialog({ labelledBy, wide = false, morphId, onClose, chi
     >
       {morphId ? (
         // Corners and shadow are inline: Motion corrects those as it scales the card
-        <motion.div className="dialog__card" layoutId={morph(morphId).card} style={{ borderRadius: 8, boxShadow: '7px 7px 0px #131b2e' }} exit={{ opacity: 0, transition: { delay: 0.13, duration: 0.1 } }} transition={SPRING}>
+        <motion.div className="dialog__card" layoutId={morph(morphId).card} style={{ borderRadius: 0, boxShadow: '8px 8px 0px #181425' }} exit={{ opacity: 0, transition: { delay: 0.13, duration: 0.1 } }} transition={SPRING}>
           {/* Position only, so the text keeps its size while the card around it grows */}
           <motion.div layout="position" transition={SPRING}>{children}</motion.div>
         </motion.div>

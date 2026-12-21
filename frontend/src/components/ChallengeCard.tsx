@@ -34,7 +34,7 @@ export default function ChallengeCard({ challenge: c, currentUserId, isOpen = fa
 
   return (
     <article className={`ccard${onOpen ? ' ccard--link' : ''}${isOpen ? ' is-open' : ''}`}>
-      <motion.span className="ccard__card" layoutId={ids?.card} style={{ borderRadius: 6 }} transition={SPRING} />
+      <motion.span className="ccard__card" layoutId={ids?.card} style={{ borderRadius: 0 }} transition={SPRING} />
       <div className="ccard__top">
         <ChallengeIcon challenge={c} layoutId={ids?.icon} />
         <div className="ccard__tags">

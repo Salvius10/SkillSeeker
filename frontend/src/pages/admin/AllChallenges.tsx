@@ -9,6 +9,7 @@ import ChallengeDetails from '../../components/admin/ChallengeDetails';
 import ChallengeIcon from '../../components/ChallengeIcon';
 import { Empty, Loading, Notice, Status, UrgentTag } from '../../components/kit';
 import { AvatarGroup, HoverList, morph, SPRING } from '../../components/smoothui';
+import { Coins } from '../../components/pixel';
 
 const isUrgent = (c: Challenge) => c.status === 'open' && c.priority === 'urgent';
 
@@ -79,7 +80,7 @@ export default function AllChallenges() {
                   <RowNote challenge={c} crew={crew(c)} />
                 </span>
                 <AvatarGroup max={3} people={[...crew(c).review, ...crew(c).working].flatMap(e => e.people)} />
-                <span className="crow__points"><b>{c.points.toLocaleString()}</b> pts</span>
+                <span className="crow__points"><Coins value={c.points} /></span>
               </button>
             </motion.li>
           ))}

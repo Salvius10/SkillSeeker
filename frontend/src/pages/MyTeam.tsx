@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check } from '../components/icons';
+import { Coins } from '../components/pixel';
 import { getMyTeams, unpickChallenge } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { MyTeamEntry } from '../types';
@@ -64,7 +65,7 @@ export default function MyTeam() {
               <div>
                 <h2>{challenge.title}</h2>
                 <div className="meta">
-                  <span>{challenge.points} pts</span>
+                  <Coins value={challenge.points} />
                   <span>{plural(members.length, 'member')}</span>
                   {challenge.status === 'closed' && <Status kind="closed" />}
                 </div>
@@ -72,7 +73,7 @@ export default function MyTeam() {
               <div className="btn-row">
                 {team.invite_code && (
                   <button className="btn btn--secondary btn--sm" onClick={() => copy(team.id, team.invite_code!)} aria-label={`Copy invite code ${team.invite_code}`}>
-                    {copiedId === team.id ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+                    {copiedId === team.id ? <Check aria-hidden /> : <Copy aria-hidden />}
                     <span className="code">{team.invite_code}</span>{copiedId === team.id ? 'Copied' : 'Copy code'}
                   </button>
                 )}

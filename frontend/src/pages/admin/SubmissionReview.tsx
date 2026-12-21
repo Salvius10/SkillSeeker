@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink } from '../../components/icons';
 import { getSubmissions, reviewSubmission } from '../../api/client';
 import type { Submission } from '../../types';
 import { useAppContext } from '../../context/AppContext';
 import { apiError, timeAgo } from '../../lib/format';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
 import { Avatar, Empty, Loading, Meta, Notice } from '../../components/kit';
+import { Coins } from '../../components/pixel';
 
 type Decision = 'approved' | 'rejected';
 
@@ -36,14 +37,14 @@ function ReviewCard({ submission: s, onDone }: { submission: Submission; onDone:
         </div>
         {isLink ? (
           <a className="link url" href={s.content.trim()} target="_blank" rel="noopener noreferrer">
-            <ExternalLink size={16} aria-hidden /><span>{s.content.trim()}<span className="sr-only"> (opens in a new tab)</span></span>
+            <ExternalLink aria-hidden /><span>{s.content.trim()}<span className="sr-only"> (opens in a new tab)</span></span>
           </a>
         ) : <p className="prose">{s.content}</p>}
         <div style={{ marginTop: 16 }}>
           {/* Later finishers get a share of the points, worked out by the API on approval */}
           <Meta items={[
             SUBMISSION_FORMATS.find(f => f.key === s.submission_type)?.label ?? 'Text',
-            s.challenge?.points && `Worth up to ${s.challenge.points.toLocaleString()} pts`,
+            s.challenge?.points && <>Worth up to <Coins value={s.challenge.points} /></>,
           ]} />
         </div>
       </div>
