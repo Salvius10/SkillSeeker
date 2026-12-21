@@ -97,7 +97,7 @@ All routes are registered in `backend/src/index.ts`. Each route file exports an 
 
 `challenges.status` is `'draft' | 'open' | 'closed'`. Drafts skip required-field checks, announce nothing, and are left out of `GET /challenges` unless an admin passes `includeDrafts=true`. Moving `draft → open` in `PUT /challenges/:id` validates the challenge, then creates the news post and notifies employees. A published challenge can't go back to draft. Drafts live on Create Challenge, under its Drafts tab (`components/admin/DraftList.tsx`), never on All Challenges; an admin resumes one at `/admin/create?draft=<id>`, and `ChallengePreview` renders the same `ChallengeCard` and `ChallengeModal` employees see.
 
-Challenge points are editable after publishing, so report past earnings from `submissions.points_awarded`, never from `challenges.points`.
+Challenge points are editable after publishing, so report past earnings from `submissions.points_awarded`, never from `challenges.points`. Admins pick points from a list, `POINT_CHOICES` in `lib/format.ts` (100 to 500), in both Create Challenge and Edit Challenge; a challenge saved with another amount keeps it as a choice. The backend still accepts any whole number from 1 to 10,000.
 ### Pick → Submit flow
 
 Employees must **Pick** a challenge (via `POST /picks`) before the Submit button appears. Picks are stored in the `picks` table. After submitting, the pick is superseded by the submission. The `Challenges` page loads picks in parallel with challenges on mount.

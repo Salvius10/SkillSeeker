@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createChallenge, getChallenge, getChallenges, updateChallenge } from '../../api/client';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
 import { missingFields } from '../../lib/draft';
-import { apiError } from '../../lib/format';
+import { apiError, pointChoices } from '../../lib/format';
 import type { Challenge, SampleFile } from '../../types';
 import ChallengePreview from '../../components/ChallengePreview';
 import SampleInputs, { useSampleFiles } from '../../components/admin/SampleInputs';
@@ -214,7 +214,10 @@ export default function CreateChallenge() {
           <div className="panel form">
             <label className="field">
               <span className="field__label">Points</span>
-              <input type="number" min={1} max={10000} {...bind('points')} />
+              <select {...bind('points')}>
+                <option value="" disabled>Choose points</option>
+                {pointChoices(form.points).map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
               <span className="field__hint">The first approved submission gets the full amount, then 75%, 50% and 25%.</span>
             </label>
             <div className="field">
