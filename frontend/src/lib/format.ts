@@ -41,6 +41,13 @@ export function ordinal(n: number) {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 }
 
+/** The points an admin can give a challenge. One saved before this list (say 150) keeps its value as a choice. */
+export const POINT_CHOICES = [100, 200, 300, 400, 500];
+export const pointChoices = (current: string | number) => {
+  const n = Number(current);
+  return n > 0 && !POINT_CHOICES.includes(n) ? [...POINT_CHOICES, n].sort((a, b) => a - b) : POINT_CHOICES;
+};
+
 // Share of a challenge's points by finishing order; 4th onwards all get the last one.
 // Mirrors the multiplier in backend/src/routes/submissions.ts.
 export const SHARES = [1, 0.75, 0.5, 0.25];

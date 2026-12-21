@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { updateChallenge } from '../../api/client';
 import type { Challenge } from '../../types';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
-import { apiError } from '../../lib/format';
+import { apiError, pointChoices } from '../../lib/format';
 import { Choices, Notice } from '../kit';
 import SampleInputs, { useSampleFiles } from './SampleInputs';
 
@@ -83,7 +83,7 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
       <div className="dialog__body form">
         <label className="field"><span className="field__label">Title</span><input {...bind('title')} autoFocus /></label>
         <div className="form__row">
-          <label className="field"><span className="field__label">Points</span><input type="number" min={1} max={MAX_POINTS} {...bind('points')} /></label>
+          <label className="field"><span className="field__label">Points</span><select {...bind('points')}>{pointChoices(form.points).map(n => <option key={n} value={n}>{n}</option>)}</select></label>
           <label className="field"><span className="field__label">Status</span><select {...bind('status')}><option value="open">Open</option><option value="closed">Closed</option></select></label>
           <label className="field"><span className="field__label">Priority</span><select {...bind('priority')}><option value="normal">Normal</option><option value="urgent">Urgent</option></select></label>
           <label className="field"><span className="field__label">Due date</span><input type="date" {...bind('due_date')} /></label>

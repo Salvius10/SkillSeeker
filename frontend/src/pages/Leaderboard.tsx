@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { getLeaderboard } from '../api/client';
 import type { LeaderboardEntry } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { ordinal } from '../lib/format';
 import { Avatar, Empty, Loading, Tabs } from '../components/kit';
+import { Coins, CROWNS, Sprite } from '../components/pixel';
 
 type Period = 'all' | 'month';
 
@@ -37,8 +38,9 @@ export default function Leaderboard() {
     <>
       {me && (
         <section className="standing">
+          {me.rank <= 3 && <Sprite art={CROWNS[me.rank - 1]} scale={4} className="standing__crown" />}
           <div>
-            <h2>You’re {joint && 'joint '}{ordinal(me.rank)}{when} with {me.points.toLocaleString()} pts</h2>
+            <h2>You’re {joint && 'joint '}{ordinal(me.rank)}{when} with <Coins value={me.points} scale={2} /></h2>
             <p>{ahead ? `${(ahead.points - me.points).toLocaleString()} more to catch up with ${ahead.name}.` : 'Nobody has more.'}</p>
           </div>
           <Link to="/challenges" className="btn btn--light">Browse challenges</Link>
@@ -72,26 +74,27 @@ export default function Leaderboard() {
               <tr>
                 <th scope="col">Place</th>
                 <th scope="col">Name</th>
-                <th scope="col" className="track hide-sm"><span className="sr-only">Compared with first place</span></th>
+                <th className="track hide-sm" aria-hidden />
                 <th scope="col" className="num hide-sm">Completed</th>
                 <th scope="col" className="num">Points</th>
               </tr>
             </thead>
             <tbody>
-              {entries.map(e => {
+              {entries.map((e, i) => {
                 const isMe = e.user_id === user?.id;
                 return (
-                  <tr key={e.user_id} className={`${isMe ? 'is-me ' : ''}${e.rank <= 3 ? 'is-top' : ''}`}>
-                    <td className="place">{e.rank}</td>
+                  // The first rows come in one after another, like a high-score table
+                  <tr key={e.user_id} className={`${isMe ? 'is-me ' : ''}${e.rank <= 3 ? 'is-top' : ''}`} style={{ '--i': Math.min(i, 12) } as CSSProperties}>
+                    <td className="place"><span>{e.rank <= 3 && <Sprite art={CROWNS[e.rank - 1]} scale={2} />}{e.rank}</span></td>
                     <td>
                       <div className="who">
                         <Avatar name={e.name} me={isMe} />
-                        <div><b>{e.name}{isMe && ' (you)'}</b><small>{e.team}</small></div>
+                        <div><b>{e.name}{isMe && <> <span className="you-tag">You</span></>}</b><small>{e.team}</small></div>
                       </div>
                     </td>
                     <td className="track hide-sm" aria-hidden><span className="bar__track"><span style={{ width: `${top ? (e.points / top) * 100 : 0}%` }} /></span></td>
                     <td className="num hide-sm">{e.challenge_count}</td>
-                    <td className="num strong">{e.points.toLocaleString()}</td>
+                    <td className="num strong"><Coins value={e.points} /></td>
                   </tr>
                 );
               })}

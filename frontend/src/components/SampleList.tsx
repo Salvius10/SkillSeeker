@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileText, Image } from 'lucide-react';
+import { FileText, ImageIcon } from './icons';
 import { getSampleFiles } from '../api/client';
 import type { Challenge } from '../types';
 import { fileSize, isImage } from '../lib/samples';
@@ -33,7 +33,7 @@ export default function SampleList({ challenge, preview = false }: { challenge: 
           {files.map(f => {
             const content = (
               <>
-                {isImage(f.name) ? <Image size={18} aria-hidden /> : <FileText size={18} aria-hidden />}
+                {isImage(f.name) ? <ImageIcon aria-hidden /> : <FileText aria-hidden />}
                 <span className="files__text"><span className="files__name">{f.name}</span><small>{fileSize(f.size)}</small></span>
               </>
             );

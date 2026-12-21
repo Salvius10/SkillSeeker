@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Star, Trophy, Zap, type LucideIcon } from 'lucide-react';
+import { Flag, Star, Trophy, Zap, type Icon } from '../components/icons';
 import { getProfile } from '../api/client';
 import type { Badge, Submission } from '../types';
 import { myShare, ordinal, shortDate } from '../lib/format';
 import { Avatar, Bar, Empty, Loading, Status } from '../components/kit';
+import { Coins } from '../components/pixel';
 
-const BADGES: Record<string, { icon: LucideIcon; label: string; how: string }> = {
-  first_win:        { icon: Award,  label: 'First Win',        how: 'Get your first submission approved' },
+const BADGES: Record<string, { icon: Icon; label: string; how: string }> = {
+  first_win:        { icon: Flag,   label: 'First Win',        how: 'Get your first submission approved' },
   five_wins:        { icon: Star,   label: 'High Achiever',    how: 'Get 5 submissions approved' },
   ten_wins:         { icon: Trophy, label: 'Expert',           how: 'Get 10 submissions approved' },
   urgent_responder: { icon: Zap,    label: 'Urgent Responder', how: 'Complete an urgent challenge' },
@@ -69,7 +70,7 @@ export default function Profile() {
           </div>
         </div>
         <dl className="figures figures--ruled">
-          <div><dt>Points</dt><dd className="is-points">{user.points.toLocaleString()}</dd></div>
+          <div><dt>Points</dt><dd className="is-points"><Coins value={user.points} scale={2} /></dd></div>
           {rank > 0 && <div><dt>Overall</dt><dd>{ordinal(rank)}<small>of {total_employees}</small></dd></div>}
           {team_rank > 0 && <div><dt>In {user.team || 'your team'}</dt><dd>{ordinal(team_rank)}<small>of {team_size}</small></dd></div>}
           <div><dt>Approved</dt><dd>{stats.approved}<small>of {stats.total} submitted</small></dd></div>
@@ -77,7 +78,7 @@ export default function Profile() {
         <div className="tier">
           <div className="tier__text">
             {tier.label}
-            <span>{next ? `${(next.pts - user.points).toLocaleString()} pts to ${next.label}` : 'Highest tier'}</span>
+            <span>{next ? <><Coins value={next.pts - user.points} /> to {next.label}</> : 'Highest tier'}</span>
           </div>
           <span className="bar__track" aria-hidden><span style={{ width: `${progress}%` }} /></span>
         </div>
@@ -90,7 +91,7 @@ export default function Profile() {
             const badge = badges.find(b => b.badge_type === type);
             return (
               <li key={type} className={`badge${badge ? '' : ' badge--locked'}`}>
-                <span className="badge__icon"><Icon size={20} aria-hidden /></span>
+                <span className="badge__icon"><Icon aria-hidden /></span>
                 <div><b>{label}</b><small>{badge ? `Earned ${shortDate(badge.earned_at)}` : how}</small></div>
               </li>
             );
@@ -118,7 +119,7 @@ export default function Profile() {
                       <td className="strong">{s.challenge?.title ?? 'Deleted challenge'}</td>
                       <td className="hide-sm">{shortDate(s.created_at)}</td>
                       <td><Status kind={s.status} /></td>
-                      <td className="num strong">{points ? `+${points.toLocaleString()}` : ''}</td>
+                      <td className="num strong">{points ? <Coins value={points} sign="+" /> : ''}</td>
                     </tr>
                   );
                 })}

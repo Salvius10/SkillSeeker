@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Search } from 'lucide-react';
+import { Search } from '../components/icons';
 import { getChallenges, getMyPicks, getMySubmissions, pickChallenge, unpickChallenge, joinTeam, withMySubmissions } from '../api/client';
 import type { Challenge } from '../types';
 import { pointsFor } from '../lib/format';
@@ -56,12 +56,12 @@ export default function Challenges() {
     <>
       <div className="toolbar">
         <div className="search">
-          <Search size={17} aria-hidden />
+          <Search aria-hidden />
           <input className="input" type="search" aria-label="Search challenges" placeholder="Search challenges" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <select className="input" aria-label="Minimum points" value={minPoints} onChange={e => setMinPoints(Number(e.target.value))}>
           <option value={0}>Any points</option>
-          {[100, 200, 300, 500].map(n => <option key={n} value={n}>{n} pts or more</option>)}
+          {[100, 200, 300, 500].map(n => <option key={n} value={n}>{n} points or more</option>)}
         </select>
       </div>
 

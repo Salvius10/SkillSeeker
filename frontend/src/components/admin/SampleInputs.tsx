@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { FileText, Image, Upload, X } from 'lucide-react';
+import { FileText, ImageIcon, Upload, X } from '../icons';
 import { deleteSample, uploadSample } from '../../api/client';
 import type { SampleFile } from '../../types';
 import { fileProblem, fileSize, isImage, MAX_SAMPLE_FILES, SAMPLE_ACCEPT } from '../../lib/samples';
@@ -77,9 +77,9 @@ export default function SampleInputs({ text, onText, samples }: { text: string; 
         <ul className="files">
           {rows.map(r => (
             <li key={r.key}>
-              {isImage(r.name) ? <Image size={18} aria-hidden /> : <FileText size={18} aria-hidden />}
+              {isImage(r.name) ? <ImageIcon aria-hidden /> : <FileText aria-hidden />}
               <span className="files__text"><span className="files__name">{r.name}</span><small>{r.note || fileSize(r.size)}</small></span>
-              <button type="button" className="icon-btn" onClick={r.remove} aria-label={`Remove ${r.name}`}><X size={16} aria-hidden /></button>
+              <button type="button" className="icon-btn" onClick={r.remove} aria-label={`Remove ${r.name}`}><X aria-hidden /></button>
             </li>
           ))}
         </ul>
@@ -92,7 +92,7 @@ export default function SampleInputs({ text, onText, samples }: { text: string; 
           onDragLeave={() => setOver(false)}
           onDrop={drop}
         >
-          <Upload size={18} aria-hidden />
+          <Upload aria-hidden />
           <span>Drop images or documents here, or</span>
           <button type="button" className="btn btn--secondary btn--sm" onClick={() => input.current?.click()}>Choose files</button>
           <input

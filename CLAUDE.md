@@ -97,8 +97,7 @@ All routes are registered in `backend/src/index.ts`. Each route file exports an 
 
 `challenges.status` is `'draft' | 'open' | 'closed'`. Drafts skip required-field checks, announce nothing, and are left out of `GET /challenges` unless an admin passes `includeDrafts=true`. Moving `draft → open` in `PUT /challenges/:id` validates the challenge, then creates the news post and notifies employees. A published challenge can't go back to draft. Drafts live on Create Challenge, under its Drafts tab (`components/admin/DraftList.tsx`), never on All Challenges; an admin resumes one at `/admin/create?draft=<id>`, and `ChallengePreview` renders the same `ChallengeCard` and `ChallengeModal` employees see.
 
-Challenge points are editable after publishing, so report past earnings from `submissions.points_awarded`, never from `challenges.points`.
-
+Challenge points are editable after publishing, so report past earnings from `submissions.points_awarded`, never from `challenges.points`. Admins pick points from a list, `POINT_CHOICES` in `lib/format.ts` (100 to 500), in both Create Challenge and Edit Challenge; a challenge saved with another amount keeps it as a choice. The backend still accepts any whole number from 1 to 10,000.
 ### Pick → Submit flow
 
 Employees must **Pick** a challenge (via `POST /picks`) before the Submit button appears. Picks are stored in the `picks` table. After submitting, the pick is superseded by the submission. The `Challenges` page loads picks in parallel with challenges on mount.
@@ -125,12 +124,20 @@ Submission approval is a multi-step transaction in `submissions.ts PUT /:id/revi
 
 ### Styling
 
-`frontend/src/index.css` is the design system: colour, radius and spacing tokens as CSS variables, then plain component classes (`.btn`, `.panel`, `.table`, `.figures`, `.input`...). Use those first; keep inline styles for one-offs. No CSS modules, and no Tailwind classes in pages.
+`frontend/src/index.css` is the design system: colour and spacing tokens as CSS variables, then plain component classes (`.btn`, `.panel`, `.table`, `.figures`, `.input`...). Use those first; keep inline styles for one-offs. No CSS modules, and no Tailwind classes in pages.
 
-- `--blue` `#1a00d9`: actions and anything selected. `--orange` `#fe6e06`: points, urgent, and work waiting for review. Grey is closed, a dashed outline is a draft, red is a revision or a delete. Don't add colours.
-- Light brutalism, kept simple: ink outlines (`--edge`), 4 to 8px corners, and a hard offset shadow (`--drop`) only on things you can press or that are lifted (solid buttons, a hovered card, the open dialog, the current page in the sidebar). Panels stay flat.
-- Flat colour only: no gradients, glows or blur. Sentence case, no text under 12px.
+The look is an 8-bit treasure hunt, in the spirit of the NES Super Mario games:
+
+- The world: a sky-blue page (`--sky` `#5c94fc`) with pixel clouds drifting behind it (`World`), and grass, bricks, hills and a pipe at the end of every page (`Ground`). A dark navy heads-up bar (`--hud`) runs along the top and the sidebar.
+- What you read sits on parchment (`--paper`) inside a notched pixel frame: `border: 3px solid var(--ink); border-image: var(--frame) 1 / 3px stretch; background-clip: padding-box`. Corners are square everywhere (no border-radius, also in Motion's inline styles).
+- Colours: green is for actions; gold is only for coins, which is how points are shown; orange is urgent or waiting for review; red is a revision, a delete or an error; stone grey is closed; a dashed frame is a draft; ink-filled is selected. Don't add colours.
+- Solid buttons are raised blocks (light top edge, dark bottom edge, hard shadow) that rise on hover and press in. Panels and cards cast a soft offset shadow (`--cast`).
+- Fonts: Press Start 2P (`--display`) for page titles, panel headings and numbers; Pixelify Sans (`--font`) for everything you read; VT323 (`--mono`) for codes and sample text. All three come from Google Fonts (`index.html`). Pixelify draws 5 almost like an S, so in the reading text the digits 0-9 come from Tiny5: `--font` starts with `Quest Digits`, an `@font-face` at the top of `index.css` (served with the app from `@fontsource/tiny5`) that holds only 0-9, so everything else falls through to Pixelify. Avatar initials use `Quest Letters` (Tiny5's digits and capitals), because Pixelify's capital E alone looks like an epsilon. Pixelify's ligatures are off and words get `word-spacing: 0.1em`, both on `body`. Press Start 2P is drawn on an 8px grid, so set it only at 16, 24 or 32px; small labels (tags, badges, table headers) are Pixelify Sans bold. Sentence case, no text under 12px.
+- Flat colour only: no blur or glow. Gradients only as pixel patterns (the checker behind dialogs, the blocks in a bar).
+- Every looping animation must stop under `prefers-reduced-motion` (the rule at the end of the motion section does this for CSS).
 - Layout breakpoints: 1180, 900 (sidebar becomes a drawer) and 720 (phone, 44px controls).
+
+Pixel art lives in `components/pixel.tsx`: a sprite is rows of characters, one per pixel, turned into SVG paths (`draw`); clouds and hills are worked out from circles. Sprites only scale by whole numbers. It has `Coin`, `SpinCoin` (spins and floats; the top bar's coin counter counts up to new points and hops when clicked, see `TopNav.tsx`), `Coins` (an amount of points: coin + number, read as "150 points"), `CHEST`, `CROWNS` (1st to 3rd), `World` and `Ground`. Show points with `Coins` (or `NextPoints`/`Earned` in `kit.tsx`), not the word "pts".
 
 Shared pieces: `components/kit.tsx` (Avatar, Status, Tabs, Notice, Empty, Loading, Bar, Message...), `components/Dialog.tsx` (native `<dialog>`; use it for every modal), `components/SubmitForm.tsx` (first submission and revisions), `lib/format.ts` (dates, plurals, and `pointsFor`, which mirrors the backend's 100/75/50/25% split: change both together).
 
@@ -140,4 +147,4 @@ Animation uses `motion` (`motion/react`). `components/smoothui.tsx` holds the pi
 
 ### Icons
 
-`lucide-react` package — import named icons directly, e.g. `import { Trophy } from 'lucide-react'`. Do not use the CDN or `window.lucide.createIcons()` pattern from the original design file.
+Pixel icons from the `pixelarticons` package (MIT), wrapped in `components/icons.tsx` under the names the app uses (`Trophy`, `Challenges`, `Warning`...). Import from there, never from the package, e.g. `import { Trophy } from '../components/icons'`. They are drawn on a 24px grid and always show at 24px (or 48px), so there is no `size` to pick. To add one, import its per-icon file (`pixelarticons/react/<Name>.js`) in `icons.tsx` and wrap it with `px`.

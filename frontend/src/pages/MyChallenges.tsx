@@ -6,7 +6,7 @@ import type { Challenge, Submission } from '../types';
 import { apiError, dueText, myShare } from '../lib/format';
 import ChallengeModal from '../components/ChallengeModal';
 import SubmissionThread from '../components/SubmissionThread';
-import { Empty, Loading, NextPoints, Notice } from '../components/kit';
+import { Earned, Empty, Loading, NextPoints, Notice } from '../components/kit';
 
 type MySubmission = Submission & { team_member_ids?: string[] | null };
 
@@ -91,7 +91,7 @@ export default function MyChallenges() {
                       </div>
                     </div>
                     {status !== 'approved' ? <NextPoints base={c.points} approved={c.approved_count ?? 0} />
-                      : earned !== null && <div className="points"><span className="points__value">+{earned.toLocaleString()}</span> pts</div>}
+                      : earned !== null && <Earned value={earned} />}
                     <div className="btn-row">
                       {!status && (
                         <>

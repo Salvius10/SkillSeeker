@@ -1,12 +1,16 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { Warning } from './icons';
 import { apiError, initials, ordinal, pointsFor } from '../lib/format';
+import { CHEST, Coins, SpinCoin, Sprite } from './pixel';
 import { TabIndicator } from './smoothui';
 
 // Small pieces shared by every page. Their styles are in index.css.
 
+/** Everyone keeps the same colour, worked out from their name, like a player colour. You are gold. */
+const hue = (name?: string | null) => [...(name ?? '')].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 6;
+
 export function Avatar({ name, me = false, size }: { name?: string | null; me?: boolean; size?: 'sm' | 'lg' }) {
-  return <span aria-hidden className={`avatar${me ? ' avatar--me' : ''}${size ? ` avatar--${size}` : ''}`}>{initials(name)}</span>;
+  return <span aria-hidden className={`avatar avatar--c${hue(name)}${me ? ' avatar--me' : ''}${size ? ` avatar--${size}` : ''}`}>{initials(name)}</span>;
 }
 
 const STATUS = {
@@ -33,13 +37,18 @@ export const UrgentTag = () => <span className="urgent-tag">Urgent</span>;
 export function NextPoints({ base, approved }: { base: number; approved: number }) {
   return (
     <div className="points">
-      <div><span className="points__value">{pointsFor(base, approved + 1).toLocaleString()}</span> pts</div>
+      <Coins className="points__value" value={pointsFor(base, approved + 1)} scale={2} />
       {approved > 0 && <div className="points__note">for {ordinal(approved + 1)} place</div>}
     </div>
   );
 }
 
-type MetaItem = string | number | false | null | undefined;
+/** Points someone has earned, e.g. on an approved submission. */
+export function Earned({ value }: { value: number }) {
+  return <div className="points"><Coins className="points__value" value={value} sign="+" scale={2} /></div>;
+}
+
+type MetaItem = ReactNode;
 
 /** Small facts in a row; empty ones are skipped. */
 export function Meta({ items }: { items: MetaItem[] }) {
@@ -52,13 +61,13 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
 }
 
 export function Loading({ label }: { label: string }) {
-  return <div className="loading" role="status"><span className="spinner" aria-hidden />{label}</div>;
+  return <div className="loading" role="status"><SpinCoin scale={2} />{label}</div>;
 }
 
 export function Notice({ tone = 'error', children }: { tone?: 'error' | 'warn'; children: ReactNode }) {
   return (
     <div className={`notice notice--${tone}`} role={tone === 'error' ? 'alert' : undefined}>
-      <AlertTriangle size={16} aria-hidden />
+      <Warning aria-hidden />
       <div>{children}</div>
     </div>
   );
@@ -67,6 +76,7 @@ export function Notice({ tone = 'error', children }: { tone?: 'error' | 'warn'; 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="panel empty">
+      <Sprite art={CHEST} scale={4} className="empty__art" />
       <h2>{title}</h2>
       {children && <p>{children}</p>}
       {action}

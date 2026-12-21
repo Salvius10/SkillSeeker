@@ -77,11 +77,11 @@ export function AvatarGroup({ people, max = 4, meId }: { people: { id: string; n
   );
 }
 
-/** On/off switch. The thumb is square when off and round when on. Stays focusable while disabled, so saving doesn't drop the keyboard's place. */
+/** On/off switch with a square pixel thumb. Stays focusable while disabled, so saving doesn't drop the keyboard's place. */
 export function Switch({ checked, label, disabled, onChange }: { checked: boolean; label: string; disabled?: boolean; onChange: (checked: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-disabled={disabled} className="switch" onClick={() => { if (!disabled) onChange(!checked); }}>
-      <motion.span initial={false} animate={{ x: checked ? 20 : 0, borderRadius: checked ? 10 : 5 }} transition={SPRING} />
+      <motion.span initial={false} animate={{ x: checked ? 22 : 0 }} transition={SPRING} />
     </button>
   );
 }

@@ -1,7 +1,15 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutGrid, Bookmark, Newspaper, Trophy, User, Plus, CheckSquare, LogOut, Users, type LucideIcon } from 'lucide-react';
+import { Challenges, Bookmark, News, Trophy, User, Plus, Review, SignOut, Users, type Icon as IconType } from './icons';
 import { useAuth, type View } from '../context/AuthContext';
 import { Avatar, Tabs } from './kit';
+
+/** The official Ganit logo, unchanged, with the name set like a game title. */
+export const Brand = () => (
+  <div className="brand">
+    <span className="brand__mark" aria-hidden><img src="/ganit-logo.jpg" alt="" /></span>
+    <span className="brand__name"><span>Ganit</span> <span>Quest</span></span>
+  </div>
+);
 
 // Pages both views have, so switching can stay on them
 const SHARED = ['/leaderboard'];
@@ -17,18 +25,18 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const items: { to: string; icon: LucideIcon; label: string; count?: number }[] = user?.role === 'admin'
+  const items: { to: string; icon: IconType; label: string; count?: number }[] = user?.role === 'admin'
     ? [
-        { to: '/admin/challenges', icon: LayoutGrid, label: 'All Challenges' },
+        { to: '/admin/challenges', icon: Challenges, label: 'All Challenges' },
         { to: '/admin/create', icon: Plus, label: 'Create Challenge' },
-        { to: '/admin/review', icon: CheckSquare, label: 'Submission Review', count: pendingReviewCount },
+        { to: '/admin/review', icon: Review, label: 'Submission Review', count: pendingReviewCount },
         { to: '/leaderboard', icon: Trophy, label: 'Leaderboard' },
       ]
     : [
-        { to: '/challenges', icon: LayoutGrid, label: 'All Challenges' },
+        { to: '/challenges', icon: Challenges, label: 'All Challenges' },
         { to: '/my-challenges', icon: Bookmark, label: 'My Challenges' },
         { to: '/my-team', icon: Users, label: 'My Team' },
-        { to: '/news', icon: Newspaper, label: 'News Feed' },
+        { to: '/news', icon: News, label: 'News Feed' },
         { to: '/leaderboard', icon: Trophy, label: 'Leaderboard' },
         { to: '/profile', icon: User, label: 'My Profile' },
       ];
@@ -44,7 +52,7 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
 
   return (
     <div id="sidebar" className={`sidebar${open ? ' is-open' : ''}`}>
-      <div className="brand"><span className="brand__mark" aria-hidden><img src="/ganit-logo.jpg" alt="" /></span>Ganit Quest</div>
+      <Brand />
 
       {/* For testing: an admin can see and use the app as an employee would */}
       {isAdmin && (
@@ -57,21 +65,21 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
       <nav className="nav" aria-label="Main">
         {items.map(({ to, icon: Icon, label, count = 0 }) => (
           <NavLink key={to} to={to} onClick={onNavigate}>
-            <Icon size={18} aria-hidden />
-            {label}
-            {count > 0 && <span className="count">{count > 99 ? '99+' : count}</span>}
+            <Icon aria-hidden />
+            <span className="nav__label">{label}</span>
+            {count > 0 && <span className="count">{count > 99 ? '99+' : count}<span className="sr-only"> waiting</span></span>}
           </NavLink>
         ))}
       </nav>
 
       <div className="whoami">
-        <Avatar name={user?.name} />
+        <Avatar name={user?.name} me />
         <div>
           <b>{user?.name}</b>
           <small>{user?.team || (isAdmin ? 'Admin' : 'Employee')}</small>
         </div>
         <button className="icon-btn" onClick={handleLogout} title="Sign out" aria-label="Sign out">
-          <LogOut size={18} aria-hidden />
+          <SignOut aria-hidden />
         </button>
       </div>
     </div>

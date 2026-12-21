@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy } from './icons';
 import type { Challenge, ChallengeTeam } from '../types';
 import { getChallengeTeam, getTeamInviteCode, submitChallenge } from '../api/client';
 import { apiError, dueText, prizeText } from '../lib/format';
@@ -125,7 +125,7 @@ export default function ChallengeModal({
                 <p>{members.map(m => m.id === currentUserId ? 'You' : m.name).join(', ')}</p>
                 {team.invite_code && (
                   <button className="btn btn--secondary btn--sm" style={{ marginTop: 12 }} onClick={copyCode} aria-label={`Copy invite code ${team.invite_code}`}>
-                    {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+                    {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
                     <span className="code">{team.invite_code}</span>{copied ? 'Copied' : 'Copy code'}
                   </button>
                 )}
