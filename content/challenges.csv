@@ -1,0 +1,173 @@
+id,title,description,category,points,due_date,status,priority,created_by,created_at,acceptance_criteria,output_format,notes,allowed_submission_types,sample_text,sample_files
+06e24b22-323e-4cf1-8d01-e54e957b795f,Learn Temporal,"Industry: Internal
+Problem type: Framework learning
+Beneficiary: Engineers building long-running workflows
+
+Problem statement
+Many of our solutions run long, multi-step processes, such as AI agents that call several tools or document pipelines that process files in stages. When a step fails midway, the job often has to be restarted manually, which wastes compute, delays results and needs someone to monitor it. Temporal is a framework that keeps workflows running through failures and retries. The team needs a working example and clear guidance before using it in client projects.
+
+Objective
+Build a small working Temporal example and write a short guide so others can pick it up.",Learning,100,19-12-2026,draft,normal,477623f3-8c8a-48ad-b76e-e7f56a07d8cc,2026-12-18 06:55:38.793918+00,"- A workflow with 3+ steps that picks up where it left off after the worker is killed
+- Shows retries, timeouts, and a step that waits for a signal
+- Someone new can run it from the README in under 10 min","- Code (GitHub repo or zip) with a README
+- Process flow diagram (draw.io file, .drawio)
+- Short guide: when to use Temporal at Ganit
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.","Framework quest, 100 points. Due date (19 Dec) has passed, set a new one before publishing.","[""github_url"", ""folder_url""]",,[]
+084a5969-7dbb-4b55-948f-aff09bd74a3a,AI Creatives,"Industry: Marketing (customer-facing)
+Problem type: Creative generation
+Beneficiary: Marketing teams
+
+Problem statement
+About 550 WhatsApp creatives and 250 AI videos are needed every month for customer communication. Producing them manually takes a lot of designer time, slows down campaigns and makes it hard to keep every piece on brand. As volumes grow, adding more designers doesn't scale. A tool that produces ready-to-review drafts from a brief would shorten campaign turnaround and keep the output consistent.
+
+Objective
+Build a tool that takes a short brief and produces on-brand WhatsApp creatives and short videos, with a reviewer approving each one before release.",Generative AI,400,,open,normal,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-16 04:54:04.19101+00,"- Can handle 550 creatives and 250 videos a month
+- Brand colours, fonts and logo come from config
+- A static creative in under 2 min from a brief
+- Videos up to 30 sec
+- Reviewer can approve, edit or reject each output
+- Shows cost per creative and per video","- Working app, UI and backend (GitHub repo or zip) with a README
+- Process flow diagram (draw.io file, .drawio)
+- Outputs for 5 sample briefs
+- Architecture diagram (draw.io file, .drawio)
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.",Sample input: brand guidelines and 5 sample briefs.,"[""github_url"", ""folder_url""]",,[]
+39574c3b-5ba8-4aeb-987c-0ef1ebb64bce,Contextual Document Extraction,"Industry: Cross-industry (BFSI, insurance, legal)
+Problem type: Document extraction
+Beneficiary: Delivery teams working on document AI solutions
+
+Problem statement
+Banks, insurers and legal teams work with long documents such as policies, contracts and regulatory filings, where meaning depends on structure: a clause only makes sense under its section heading. Most extraction tools read a page left to right and flatten it, so that link is lost. Search, Q&A and summaries built on the flattened text then give answers without their context, which leads to wrong answers and manual rework. Clients now expect document solutions that understand structure, not just text.
+
+Objective
+Build an extractor that keeps the structure: headers, sub-headers, paragraphs, lists and tables, returned as a tree.",Document AI,300,,open,normal,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-16 05:47:36.290867+00,"- 90%+ of paragraphs mapped to the right heading/sub-heading on the sample docs
+- Multi-column pages and tables read in the right order
+- Works on both digital and scanned PDFs
+- JSON output with section path and page number for each block
+- Under 10 sec per page
+- Max ₹1 per page","- Code (GitHub repo or zip) with a README
+- Process flow diagram (draw.io file, .drawio)
+- JSON output for each sample doc
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.","Sample input: 10-15 docs with nested headings, multi-column pages and tables.","[""github_url"", ""folder_url""]",,[]
+52da0716-1f6c-4c2e-9aa5-7837c827aa0d,Medical Document Processing,"Industry: Healthcare / health insurance
+Problem type: Medical document summarisation
+Beneficiary: Medical reviewers and claims teams
+
+Problem statement
+Hospitals, health insurers and claims administrators handle large volumes of patient reports during admissions, claims and medical reviews. Radiology reports (X-ray, ECG, ultrasound etc.) and printed lab reports such as blood tests come in different formats from different labs and hospitals. Reviewers read each report in full to find the findings that matter, which slows down claim and treatment decisions and makes the outcome depend on who reviews it. A reliable summary would cut review time and make decisions more consistent.
+
+Objective
+Build a solution that reads these reports and gives a short summary of the key findings and values.",Document AI,300,,open,normal,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-21 11:50:14.146+00,"- Handles X-ray, ECG, ultrasound and printed lab reports
+- Pulls out findings, impression, and test values with units and reference ranges
+- Captures 95%+ of key findings on the sample set
+- No information in the summary that isn't in the source report
+- Patient name and ID masked
+- Under 15 sec per document
+- Max ₹2 per document","- Code (GitHub repo or zip) with a README
+- Process flow diagram (draw.io file, .drawio)
+- Summary for each sample report
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.",Sample input: anonymised radiology and lab reports. No real patient data.,"[""github_url"", ""folder_url""]",,[]
+74db8044-cdb7-4253-919e-8af278d3767b,Voice Bot Evals,"Industry: Cross-industry (internal and client voice bots)
+Problem type: Evaluation framework
+Beneficiary: Voice bot development and support teams
+
+Problem statement
+Ganit builds voice bots for several clients and for internal use, and each one has to be tested for accuracy, cost and call quality before and after release. Each bot currently has its own evals code. The same work is repeated for every solution, results can't be compared across bots, and a new check has to be added in several places. A shared evals framework would shorten delivery for every new voice bot and give clients a consistent, auditable view of quality.
+
+Objective
+Build reusable evals code that plugs into any of our voice bots, internal or client, so it doesn't have to be rebuilt for each solution.",Voice AI,400,31-12-2026,open,urgent,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-01 12:32:31.149276+00,"- Plugs into at least 2 of our existing voice bots through config, no changes to the bots
+- Add or remove evals from config without touching code
+- Each run gives a JSON file and a report with run ID, bot, version and timestamp, so results can be traced back
+- Cost and latency per call reported, plus an audit log of runs","- Code (GitHub repo or zip) with a README
+- Process flow diagram (draw.io file, .drawio)
+- Architecture diagram (draw.io file, .drawio)
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.","Urgent, so +100 points. Sample input: recordings or transcripts from two of our voice bots.","[""github_url"", ""folder_url""]",,[]
+823b445a-a248-4837-ba2d-fbcdc162b197,Fraudulent Document Identification,"Industry: Banking
+Problem type: Document fraud detection
+Beneficiary: Bank onboarding and loan ops teams
+
+Problem statement
+Banks depend on documents customers share for onboarding and loans. Even with eKYC and DigiLocker, more than 2/3 still rely on physical or uploaded documents. These need checking for tampering, forgery and AI-generated fakes, and as AI-generated images improve, manual checks miss more of them. A fraudulent document that gets through can lead to financial loss, bad loans and regulatory penalties for the bank.
+
+Objective
+Build a solution that tells whether an uploaded KYC document is real or forged, and make sure the original documents are not flagged wrong.",Document AI,500,31-12-2026,open,urgent,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-14 08:36:29.769841+00,"- Covers at least 5 KYC docs: Aadhaar, PAN, passport, driving licence, voter ID
+- Catches tampering, forgery and AI-generated documents
+- Catches 90%+ of forged docs while flagging no more than 5% of genuine ones (on the labelled sample)
+- Gives a reason for each flag
+- Easy to plug into other solutions (API)
+- Under 5 sec per document
+- Max 1 rupee per document","- Code (GitHub repo or zip) with a README
+- Process flow diagram (draw.io file, .drawio)
+- Solution approach diagram (draw.io file, .drawio)
+- Architecture diagram (draw.io file, .drawio)
+- Documentation (Word)
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.","Complex problem, 500 points. Sample input: genuine and forged samples for each doc type. Use synthetic documents only, no real customer data.","[""github_url"", ""folder_url""]",,[]
+9ac73cbf-a356-4842-b88c-c46147b685c5,Smart Coach,"Industry: Financial services (advisor sales)
+Problem type: AI role-play and assessment
+Beneficiary: Sales enablement teams and advisors
+
+Problem statement
+Financial advisors are assessed on how well they handle customer conversations: showing empathy, explaining products correctly and closing the sale. Today this is done through role-plays run by trainers, which is hard to scale and varies from one trainer to another. Around 2 lakh assessments are expected in FY27, 80% of them in vernacular languages, a volume trainers can't handle alone. Without regular practice and consistent feedback, advisors take longer to become productive and sales quality varies across regions.
+
+Objective
+Build a role-play coach where the AI plays the customer, talks with the advisor, then scores them on those three areas.",Voice AI,400,,open,normal,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-16 04:55:29.642032+00,"- Role-play in English plus at least 2 Indian languages
+- Scores empathy, product communication and closing using a rubric we can change
+- Matches trainer scores 80%+ of the time on the sample set
+- Replies within 3 sec per turn
+- Max 10 rupee per assessment
+- Gives the advisor feedback on areas to improve","- Working app, UI and backend (GitHub repo or zip) with a README
+- Process flow diagram (draw.io file, .drawio)
+- Demo or screen recording
+- Architecture diagram (draw.io file, .drawio)
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.",Sample input: product sheet and 3-5 sample role-play scripts.,"[""github_url"", ""folder_url""]",,[]
+ef7bfde4-8f04-4ebb-b9cc-fb375e4993c5,FRD Generator,"Industry: IT services (internal and client projects)
+Problem type: Document generation
+Beneficiary: Business analysts and delivery teams
+
+Problem statement
+Functional Requirements Documents (FRDs) turn what a client asks for into what the team builds. Today they are written manually from scattered meeting notes, emails and business requirement documents (BRDs). Requirements get missed or written ambiguously, which leads to rework during development, duplicate change requests and disagreements with clients over scope. A faster, more complete first draft would save analyst time and reduce rework later in the project.
+
+Objective
+Build a tool that takes meeting notes or a BRD and drafts the FRD, and lists the gaps and open questions it finds.",Delivery,200,,open,normal,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-16 04:57:34.568127+00,"- Fills every section of our FRD template from notes or a BRD
+- Lists gaps, unclear points and open questions separately
+- Flags anything that duplicates an existing change request
+- A Business Analyst should be able to use 80%+ of the sections without major edits (tested on 3 past projects)
+- Under 2 min per FRD","- Code (GitHub repo or zip) with a README
+- Process flow diagram (draw.io file, .drawio)
+- Generated FRDs (Word) for the sample inputs
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.",Sample input: our FRD template and notes or BRDs from 3 past projects.,"[""github_url"", ""folder_url""]",,[]
+fae7f971-a1d2-4628-aafb-5888a7447a44,Call Transcript Quality Scorer,"Industry: Contact centres (BFSI , Telecom , Customer support)
+Problem type: Call quality scoring
+Beneficiary: QA teams reviewing human and bot agents
+
+Problem statement
+Contact centres measure call quality to protect customer experience and to stay compliant, especially in banking and insurance. QA teams currently review only a small sample of calls manually, so most calls are never checked, and issues such as missed compliance statements or poorly handled escalations go unnoticed. As more calls are handled by voice bots, the same checks are needed for bot agents too. Scoring every call automatically would give full coverage with far less manual effort.
+
+Objective
+Build a scorer that reads call transcripts and rates each call on resolution, empathy, compliance script adherence and escalation handling. The scores will feed quality dashboards for both human and bot agents.",Voice AI,200,,open,normal,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-17 23:35:17.954759+00,"- Scores each call on at least 5 dimensions, configurable
+- Rubrics live in config so each client can use its own scorecard
+- 80%+ agreement with human reviewers on the labelled sample
+- Flags calls that need human review, with a reason
+- English plus at least one more language
+- Under 10 sec per call
+- Max 1 ruppee per call","- Code (GitHub repo or zip) with a README and sample rubric configs
+- JSON scores per call and a summary report
+- Process flow diagram (draw.io file, .drawio)
+- 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
+
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.",Sample input: labelled transcripts in English and one other language.,"[""github_url"", ""folder_url""]",,[]
