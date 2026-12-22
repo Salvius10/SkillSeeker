@@ -5,3 +5,6 @@ frontend/dist/
 frontend/.env
 backend/dist/
 backend/.env
+
+# Written by backend/scripts/import-challenges.cjs
+content/challenges.backup-*.json
