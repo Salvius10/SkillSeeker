@@ -9,21 +9,6 @@
    Red is a revision, a delete or an error. Stone grey is closed, a dashed frame is a draft. Ink-filled is selected.
    A hard shadow means you can press it or it is lifted. Corners are square, colours are flat, nothing is blurred. */
 
-/* Numbers in the reading text. Pixelify Sans (from Google Fonts) draws 5 almost like an S, so 0-9 come from
-   Tiny5 (SIL Open Font License, @fontsource/tiny5, served with the app). Its digits are the same height as
-   Pixelify's, and this family holds nothing else: every other character falls through to Pixelify Sans. */
-@font-face {
-  font-family: 'Quest Digits'; font-style: normal; font-weight: 400; font-display: fallback;
-  src: url('../node_modules/@fontsource/tiny5/files/tiny5-latin-400-normal.woff2') format('woff2');
-  unicode-range: U+0030-0039;
-}
-/* All of Tiny5's capitals, for initials in avatars (same file as above, so it is fetched once) */
-@font-face {
-  font-family: 'Quest Letters'; font-style: normal; font-weight: 400; font-display: fallback;
-  src: url('../node_modules/@fontsource/tiny5/files/tiny5-latin-400-normal.woff2') format('woff2');
-  unicode-range: U+0030-0039, U+0041-005A;
-}
-
 :root {
   /* The world */
   --sky: #5c94fc;
@@ -78,8 +63,8 @@
   --r-lg: 0;
   --gutter: 36px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --font: 'Quest Digits', 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif;
-  --display: 'Press Start 2P', 'Pixelify Sans', monospace;
+  --font: 'Geist Pixel', 'Segoe UI', system-ui, sans-serif;
+  --display: 'Press Start 2P', 'Geist Pixel', monospace;
   --mono: 'VT323', Consolas, monospace;
 }
 
@@ -90,11 +75,6 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 body {
   margin: 0;
   font: 400 16px/1.5 var(--font);
-  /* Pixelify Sans joins "fi" and "fl" into one glyph that reads as an "A". Kept off everywhere:
-     font-feature-settings is inherited and the font shorthand doesn't reset it. */
-  font-feature-settings: "liga" 0, "clig" 0;
-  /* Pixelify's word space is narrow and the Tiny5 digits have no gap on their left, so "Dec 31" ran together */
-  word-spacing: 0.1em;
   color: var(--ink);
   background: var(--sky);
 }
@@ -217,7 +197,8 @@ main.wrap { width: 100%; flex: 1 0 auto; padding-top: 28px; padding-bottom: 40px
   transition: transform 160ms var(--ease), background 160ms;
 }
 /* Admins earn no points, so their coin floats on its own, with no counter round it */
-.hud--solo { padding: 0 8px; border: 0; background: none; cursor: pointer; }
+.hud--solo { padding: 0 8px; border: 0; background: none; }
+span.hud { cursor: pointer; } /* not a link, but the coin hops when clicked */
 a.hud:hover { background: var(--hud-2); transform: translateY(-2px); }
 .hud__x { color: #fff; font: 700 18px/1 var(--font); text-shadow: none; }
 .hud__gain { position: absolute; right: 10px; top: -10px; color: var(--green-hi); pointer-events: none; animation: gain 2.2s var(--ease) forwards; }
@@ -368,20 +349,23 @@ a.hud:hover { background: var(--hud-2); transform: translateY(-2px); }
 .status--red::before { background: var(--red); }
 .status--grey { color: var(--ink-3); }
 
-/* Beside the title of an urgent challenge */
-.urgent-tag {
-  display: inline-block; flex: none; margin-left: 10px; padding: 4px 7px 3px; border: 2px solid var(--ink);
-  background: var(--orange); color: var(--ink); box-shadow: inset -2px -2px 0 var(--gold-lo), 2px 2px 0 var(--ink);
-  font: 700 15px/1.2 var(--font); vertical-align: 0.15em; white-space: nowrap;
+/* Small labels: a challenge's category, and Urgent (orange), beside a title or in a row of tags */
+.tag, .urgent-tag {
+  display: inline-block; flex: none; padding: 4px 7px 3px; border: 2px solid var(--ink);
+  background: var(--paper-2); color: var(--ink); box-shadow: inset -2px -2px 0 var(--paper-3), 2px 2px 0 var(--ink);
+  font: 700 15px/1.2 var(--font); white-space: nowrap;
 }
+.urgent-tag { margin-left: 10px; background: var(--orange); box-shadow: inset -2px -2px 0 var(--gold-lo), 2px 2px 0 var(--ink); vertical-align: 0.15em; }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.tags .urgent-tag { margin-left: 0; }
+.tags .status { margin-left: 4px; }
 
 /* Square player tokens, one colour per person; you are gold */
 .avatar {
   --av: #2f4fc4;
   width: 36px; height: 36px; flex-shrink: 0; display: inline-grid; place-items: center; border: 2px solid var(--ink);
   background: var(--av); color: #fff; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25), inset 3px 3px 0 rgba(255, 255, 255, 0.2);
-  /* Initials stand alone, with no word to read them in, and Pixelify's capital E looks like an epsilon */
-  font: 700 15px/1 'Quest Letters', var(--font);
+  font: 700 15px/1 var(--font);
 }
 .avatar--c1 { --av: #b8282a; }
 .avatar--c2 { --av: #23803a; }
@@ -394,7 +378,6 @@ a.hud:hover { background: var(--hud-2); transform: translateY(-2px); }
 
 .points { text-align: right; font-size: 15px; font-weight: 600; white-space: nowrap; line-height: 1.3; }
 .points__value { font: 400 24px/1 var(--display); color: var(--gold-ink); }
-.points__note { margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--ink-3); }
 
 .you-tag { display: inline-block; margin-left: 4px; padding: 2px 7px; background: var(--ink); color: #fff; font: 700 14px/1.2 var(--font); vertical-align: 0.1em; }
 
@@ -476,17 +459,25 @@ select.input {
 /* The card's own surface is a layer behind its content: this is the part that grows into the dialog */
 .ccard__card { position: absolute; inset: 0; border: 3px solid var(--ink); border-image: var(--frame) 1 / 3px stretch; background: var(--paper); background-clip: padding-box; }
 .ccard > :not(.ccard__card) { position: relative; transition: opacity 160ms; }
-.ccard > h3 { position: static; }
-.ccard__top { display: flex; align-items: center; gap: 14px; min-height: 48px; }
-.ccard__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; flex: 1; font-size: 15px; color: var(--ink-3); }
-.ccard h3 { margin-top: 16px; font-size: 21px; font-weight: 700; overflow-wrap: anywhere; }
+/* Icon on the left; title and points on the first line, the tags under the title */
+.ccard__head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'icon title points' 'icon tags points';
+  align-items: start; gap: 10px 14px;
+}
+/* Static, like the title, so the title's click area covers the whole card; what it holds is lifted above the card's surface */
+.ccard > .ccard__head { position: static; }
+.ccard__head > :not(h3) { position: relative; }
+.ccard__head > .tile { grid-area: icon; }
+.ccard__head > .points { grid-area: points; }
+.ccard__head > .tags { grid-area: tags; }
+.ccard h3 { grid-area: title; font-size: 21px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .ccard h3, .ccard h3 button { display: flex; align-items: baseline; }
-.ccard h3 span:not(.urgent-tag) { position: relative; display: block; min-width: 0; }
+.ccard h3 span { position: relative; display: block; min-width: 0; }
 .ccard h3 button { text-align: left; font: inherit; }
 .ccard h3 button::after { content: ''; position: absolute; inset: 0; }
 .ccard h3 button:focus-visible { outline: none; }
 .ccard:has(h3 button:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
-.ccard p { margin: 6px 0 18px; color: var(--ink-2); overflow-wrap: anywhere; }
+.ccard p { margin: 16px 0 18px; color: var(--ink-2); overflow-wrap: anywhere; }
 .ccard__foot { display: flex; align-items: center; gap: 10px; min-height: 32px; margin-top: auto; padding-top: 12px; border-top: 2px dashed var(--rule); font-size: 15px; color: var(--ink-3); }
 .ccard__foot > span { white-space: nowrap; }
 .ccard__due { margin-left: auto; }
@@ -643,7 +634,7 @@ select.input {
 .standing h2 { font: 400 16px/1.7 var(--display); color: var(--gold); text-shadow: 3px 3px 0 var(--ink); }
 .standing p { margin-top: 8px; font-size: 17px; color: var(--hud-text); }
 
-/* Saved drafts, on Create Challenge */
+/* Saved drafts, on Create Quest */
 .draft { display: flex; align-items: center; gap: 16px; padding: 16px 24px; }
 .draft__main { flex: 1; min-width: 0; }
 .draft__title { display: block; font-size: 18px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
@@ -872,6 +863,8 @@ select.input {
   .figures dd { font-size: 16px; }
   .ccard { min-height: 0; padding: 18px; }
   .ccard h3 { font-size: 19px; }
+  /* The tags may run on under the points, so they keep to one line */
+  .ccard__head { grid-template-areas: 'icon title points' 'icon tags tags'; }
   .faces + .ccard__count { display: none; }
   .bar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .bar__track { grid-column: 1 / -1; grid-row: 2; }

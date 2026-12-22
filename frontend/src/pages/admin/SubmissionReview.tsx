@@ -1,26 +1,35 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink } from '../../components/icons';
-import { getSubmissions, reviewSubmission } from '../../api/client';
-import type { Submission } from '../../types';
+import { getChallenges, getSubmissions, reviewSubmission } from '../../api/client';
+import type { Challenge, Submission } from '../../types';
 import { useAppContext } from '../../context/AppContext';
-import { apiError, timeAgo } from '../../lib/format';
+import { crewOf, crewSize } from '../../lib/crew';
+import { apiError, plural, pointsFor, SHARES, timeAgo } from '../../lib/format';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
-import { Avatar, Empty, Loading, Meta, Notice } from '../../components/kit';
+import { Avatar, Choices, Empty, Loading, Meta, Notice } from '../../components/kit';
 import { Coins } from '../../components/pixel';
 
 type Decision = 'approved' | 'rejected';
 
-function ReviewCard({ submission: s, onDone }: { submission: Submission; onDone: () => void }) {
+const SHARE_OPTIONS = SHARES.map(n => ({ key: String(n), label: `${n}%` }));
+
+/** `attempts`: how many people or teams took the challenge on. Alone gets full points; otherwise the admin picks a share. */
+function ReviewCard({ submission: s, attempts, onDone }: { submission: Submission; attempts: number; onDone: () => void }) {
+  const shared = attempts > 1;
+  const points = s.challenge?.points ?? 0;
+  const [picked, setPicked] = useState<number | null>(null);
+  const share = shared ? picked : 100;
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState<Decision | null>(null);
   const [error, setError] = useState('');
   const isLink = /^https?:\/\/\S+$/i.test(s.content.trim());
 
   const review = async (decision: Decision) => {
+    if (decision === 'approved' && share === null) { setError('Choose 100%, 75% or 50% before you approve.'); return; }
     setError('');
     setBusy(decision);
-    try { await reviewSubmission(s.id, decision, feedback); onDone(); }
+    try { await reviewSubmission(s.id, decision, feedback, decision === 'approved' ? share! : undefined); onDone(); }
     catch (e) { setError(apiError(e, 'Could not save the review. Try again.')); setBusy(null); }
   };
 
@@ -41,14 +50,22 @@ function ReviewCard({ submission: s, onDone }: { submission: Submission; onDone:
           </a>
         ) : <p className="prose">{s.content}</p>}
         <div style={{ marginTop: 16 }}>
-          {/* Later finishers get a share of the points, worked out by the API on approval */}
           <Meta items={[
             SUBMISSION_FORMATS.find(f => f.key === s.submission_type)?.label ?? 'Text',
-            s.challenge?.points && <>Worth up to <Coins value={s.challenge.points} /></>,
+            points > 0 && <>Worth {shared && 'up to '}<Coins value={points} /></>,
           ]} />
         </div>
       </div>
       <div>
+        {shared && (
+          <div className="field">
+            <span className="field__label">Points to give</span>
+            <Choices label="Points to give" options={SHARE_OPTIONS} selected={picked === null ? [] : [String(picked)]} onToggle={key => { setPicked(Number(key)); setError(''); }} />
+            <span className="field__hint">
+              {picked === null ? `${plural(attempts, 'person or team', 'people or teams')} took this on.` : `Gives ${pointsFor(points, picked).toLocaleString()} of ${points.toLocaleString()} points.`}
+            </span>
+          </div>
+        )}
         <label className="field" style={{ flex: 1 }}>
           <span className="field__label">Feedback<span> (optional)</span></span>
           <textarea className="input" value={feedback} onChange={e => setFeedback(e.target.value)} />
@@ -65,27 +82,30 @@ function ReviewCard({ submission: s, onDone }: { submission: Submission; onDone:
 
 export default function SubmissionReview() {
   const { decrementPending } = useAppContext();
-  const [submissions, setSubmissions] = useState<Submission[] | null>(null);
+  const [data, setData] = useState<{ challenges: Challenge[]; submissions: Submission[] } | null>(null);
   const [loadError, setLoadError] = useState(false);
 
   const load = () => {
     setLoadError(false);
-    return getSubmissions()
-      .then((all: Submission[]) => setSubmissions(all.filter(s => s.status === 'pending')))
+    return Promise.all([getChallenges(), getSubmissions()])
+      .then(([challenges, submissions]) => setData({ challenges, submissions }))
       .catch(() => setLoadError(true));
   };
 
   useEffect(() => { load(); }, []);
 
-  if (!submissions) {
+  if (!data) {
     return loadError
       ? <Empty title="Could not load submissions" action={<button className="btn btn--primary" onClick={load}>Try again</button>}>Check your connection, then try again.</Empty>
       : <Loading label="Loading submissions…" />;
   }
 
-  if (submissions.length === 0) {
+  const pending = data.submissions.filter(s => s.status === 'pending');
+  const attempts = new Map(data.challenges.map(c => [c.id, crewSize(crewOf(c, data.submissions))]));
+
+  if (pending.length === 0) {
     return (
-      <Empty title="Nothing to review" action={<Link className="btn btn--secondary" to="/admin/challenges">Go to All Challenges</Link>}>
+      <Empty title="Nothing to review" action={<Link className="btn btn--secondary" to="/admin/challenges">Go to All Quests</Link>}>
         New submissions and revisions show up here.
       </Empty>
     );
@@ -94,12 +114,14 @@ export default function SubmissionReview() {
   return (
     <div className="stack">
       {loadError && <Notice>Could not refresh the list. Reload the page to see the latest.</Notice>}
-      {submissions.map(s => (
+      {pending.map(s => (
         <ReviewCard
           key={s.id}
           submission={s}
+          attempts={attempts.get(s.challenge_id) ?? 1}
           onDone={() => {
-            setSubmissions(prev => prev!.filter(x => x.id !== s.id));
+            // Off the list at once; the reload brings its real state
+            setData(prev => ({ ...prev!, submissions: prev!.submissions.map(x => x.id === s.id ? { ...x, status: 'approved' } : x) }));
             decrementPending();
             load();
           }}

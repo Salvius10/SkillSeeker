@@ -3,7 +3,6 @@ import { AnimatePresence } from 'motion/react';
 import { Search } from '../components/icons';
 import { getChallenges, getMyPicks, getMySubmissions, pickChallenge, unpickChallenge, joinTeam, withMySubmissions } from '../api/client';
 import type { Challenge } from '../types';
-import { pointsFor } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
 import ChallengeCard, { needsAttention } from '../components/ChallengeCard';
 import ChallengeModal from '../components/ChallengeModal';
@@ -45,7 +44,7 @@ export default function Challenges() {
 
   const term = search.trim().toLowerCase();
   const visible = challenges
-    .filter(c => pointsFor(c.points, (c.approved_count ?? 0) + 1) >= minPoints)
+    .filter(c => c.points >= minPoints)
     .filter(c => !term || `${c.title} ${c.description} ${c.category}`.toLowerCase().includes(term))
     .sort((a, b) => order(a) - order(b));
 

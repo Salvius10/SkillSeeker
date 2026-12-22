@@ -171,8 +171,8 @@ create index if not exists idx_picks_team_id on picks(team_id);
 alter table submissions add column if not exists team_member_ids uuid[];
 
 -- Multiple independent employees (solo or teamed) can all attempt the same
--- challenge concurrently — matches the existing rank-based reward multiplier
--- (1st/2nd/3rd completer). Drop ALL pick exclusivity: the old global
+-- challenge concurrently — the admin gives each approved submission
+-- 100%, 75% or 50% of the points. Drop ALL pick exclusivity: the old global
 -- exclusive index, and the newer solo-only partial index.
 drop index if exists idx_picks_challenge_exclusive;
 drop index if exists idx_picks_challenge_solo;
@@ -194,7 +194,7 @@ alter table challenges drop constraint if exists challenges_status_check;
 alter table challenges add constraint challenges_status_check
   check (status in ('draft', 'open', 'closed'));
 
--- Points actually awarded on approval (after rank multiplier). Written by
+-- Points actually awarded on approval (after the share the admin chose). Written by
 -- PUT /submissions/:id/review and read by leaderboard, profile and analytics,
 -- so editing a challenge's points never changes past awards.
 alter table submissions add column if not exists points_awarded integer;

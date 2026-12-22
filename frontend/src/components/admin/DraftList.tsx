@@ -16,7 +16,7 @@ interface Props {
   onDeleted: (id: string) => void;
 }
 
-/** Saved drafts, on the Create Challenge page. Employees never see these. */
+/** Saved drafts, on the Create Quest page. Employees never see these. */
 export default function DraftList({ drafts, loadError, openId, onRetry, onContinue, onDeleted }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

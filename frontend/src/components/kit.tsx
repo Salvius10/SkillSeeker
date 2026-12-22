@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Warning } from './icons';
-import { apiError, initials, ordinal, pointsFor } from '../lib/format';
+import { apiError, initials } from '../lib/format';
 import { CHEST, Coins, SpinCoin, Sprite } from './pixel';
 import { TabIndicator } from './smoothui';
 
@@ -30,17 +30,15 @@ export function Status({ kind }: { kind: StatusKind }) {
   return <span className={`status status--${STATUS[kind].tone}`}>{STATUS[kind].label}</span>;
 }
 
-/** Beside the title of an urgent challenge that is still open. */
+/** Marks an urgent challenge that is still open: beside its title, or in a row of tags. */
 export const UrgentTag = () => <span className="urgent-tag">Urgent</span>;
 
-/** What the next person to finish would earn. */
-export function NextPoints({ base, approved }: { base: number; approved: number }) {
-  return (
-    <div className="points">
-      <Coins className="points__value" value={pointsFor(base, approved + 1)} scale={2} />
-      {approved > 0 && <div className="points__note">for {ordinal(approved + 1)} place</div>}
-    </div>
-  );
+/** A plain label in a row of tags, such as a challenge's category. */
+export const Tag = ({ children }: { children: ReactNode }) => <span className="tag">{children}</span>;
+
+/** A challenge's full points. Always the full amount, however many have finished: the admin settles the share on approval. */
+export function Points({ value }: { value: number }) {
+  return <div className="points"><Coins className="points__value" value={value} scale={2} /></div>;
 }
 
 /** Points someone has earned, e.g. on an approved submission. */

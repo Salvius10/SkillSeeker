@@ -72,7 +72,7 @@ export default function CreateChallenge() {
   const [drafts, setDrafts] = useState<Challenge[] | null>(null);
   const [draftsError, setDraftsError] = useState(false);
 
-  // Drafts live here, not on All Challenges
+  // Drafts live here, not on All Quests
   const loadDrafts = () => {
     setDraftsError(false);
     getChallenges({ includeDrafts: true })
@@ -96,7 +96,7 @@ export default function CreateChallenge() {
     getChallenge(draftId)
       .then(c => {
         if (stale) return;
-        if (c.status !== 'draft') { setLoadError('This challenge has already been published. You can edit it from All Challenges.'); return; }
+        if (c.status !== 'draft') { setLoadError('This challenge has already been published. You can edit it from All Quests.'); return; }
         const loaded = toForm(c);
         setForm(loaded);
         setSavedForm(loaded);
@@ -149,7 +149,7 @@ export default function CreateChallenge() {
   const tabs = (
     <div className="toolbar">
       <Tabs
-        label="Create challenge" value={tab} onChange={setTab}
+        label="Create quest" value={tab} onChange={setTab}
         options={[{ value: 'form', label: draftId ? 'Editing draft' : 'New challenge' }, { value: 'drafts', label: 'Drafts', count: drafts?.length }]}
       />
       {draftId && tab === 'form' && <Link className="btn btn--quiet" to="/admin/create">Start a new challenge</Link>}
@@ -218,7 +218,7 @@ export default function CreateChallenge() {
                 <option value="" disabled>Choose points</option>
                 {pointChoices(form.points).map(n => <option key={n} value={n}>{n}</option>)}
               </select>
-              <span className="field__hint">The first approved submission gets the full amount, then 75%, 50% and 25%.</span>
+              <span className="field__hint">If several people take it on, you choose 100%, 75% or 50% for each when you approve.</span>
             </label>
             <div className="field">
               <span className="field__label">Employees can submit as</span>

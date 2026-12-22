@@ -48,19 +48,9 @@ export const pointChoices = (current: string | number) => {
   return n > 0 && !POINT_CHOICES.includes(n) ? [...POINT_CHOICES, n].sort((a, b) => a - b) : POINT_CHOICES;
 };
 
-// Share of a challenge's points by finishing order; 4th onwards all get the last one.
-// Mirrors the multiplier in backend/src/routes/submissions.ts.
-export const SHARES = [1, 0.75, 0.5, 0.25];
-export const pointsFor = (base: number, place: number) =>
-  Math.round(base * SHARES[Math.min(place, SHARES.length) - 1]);
-
-/** What the remaining finishers earn, e.g. "200 for 1st, then 150, 100 and 50". */
-export function prizeText(base: number, approved: number) {
-  const [next, ...rest] = SHARES.slice(Math.min(approved, SHARES.length - 1)).map((_, i) => pointsFor(base, approved + 1 + i).toLocaleString());
-  if (!rest.length) return `${next} for everyone from here`;
-  const last = rest.pop();
-  return `${next} for ${ordinal(approved + 1)}, then ${rest.length ? `${rest.join(', ')} and ` : ''}${last}`;
-}
+/** Percent of a challenge's points an admin can give on approval. Mirrors SHARES in backend/src/routes/submissions.ts. */
+export const SHARES = [100, 75, 50];
+export const pointsFor = (base: number, share: number) => Math.round((base * share) / 100);
 
 // points_awarded is the whole team's award. The API splits it evenly and gives the submitter the remainder.
 export function myShare(s?: { points_awarded?: number | null; team_member_ids?: string[] | null }) {

@@ -2,10 +2,10 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Check, Copy } from './icons';
 import type { Challenge, ChallengeTeam } from '../types';
 import { getChallengeTeam, getTeamInviteCode, submitChallenge } from '../api/client';
-import { apiError, dueText, prizeText } from '../lib/format';
+import { apiError, dueText } from '../lib/format';
 import { Avatar, Fact, Notice, Status } from './kit';
 import ChallengeHead from './ChallengeHead';
-import { needsAttention } from './ChallengeCard';
+import { ChallengeTags } from './ChallengeCard';
 import SampleList from './SampleList';
 import Dialog from './Dialog';
 import SubmitForm from './SubmitForm';
@@ -75,14 +75,16 @@ export default function ChallengeModal({
 
   const panel = (
     <div className={`dialog__panel${preview ? ' dialog__panel--static' : ''}`}>
-      <ChallengeHead challenge={challenge} titleId={titleId} morphs={morphs} urgent={needsAttention(challenge)} closeDisabled={preview} onClose={onClose}>
-        {!isOpen && <Status kind="closed" />}
-        {submission ? <Status kind={submission} /> : isPicked && <Status kind="picked" />}
-        <span>{challenge.category}</span>
+      {/* The same line of tags as on the card */}
+      <ChallengeHead challenge={challenge} titleId={titleId} morphs={morphs} closeDisabled={preview} onClose={onClose}>
+        <ChallengeTags challenge={challenge}>
+          {!isOpen && <Status kind="closed" />}
+          {submission ? <Status kind={submission} /> : isPicked && <Status kind="picked" />}
+        </ChallengeTags>
       </ChallengeHead>
       <div className="dialog__body detail">
         <dl className="facts">
-          {isOpen && submission !== 'approved' && <Fact label="Points">{prizeText(challenge.points, challenge.approved_count ?? 0)}</Fact>}
+          {isOpen && submission !== 'approved' && <Fact label="Points">{challenge.points.toLocaleString()}. If several people take it on, the admin gives each approved submission 100%, 75% or 50%.</Fact>}
           <Fact label="Due">{dueText(challenge.due_date).replace(/^Due /, '')}</Fact>
           <Fact label="Picked by">
             {challenge.pickers?.length ? (
