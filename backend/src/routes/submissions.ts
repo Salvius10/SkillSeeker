@@ -9,6 +9,8 @@ const URL_TYPES = new Set(['github_url', 'presentation_url', 'folder_url']);
 const MAX_CONTENT = 5000;
 const MAX_MESSAGE = 2000;
 const MAX_FEEDBACK = 2000;
+// Percent of a challenge's points an admin can give on approval. Mirrored in frontend/src/lib/format.ts.
+const SHARES = [100, 75, 50];
 
 function isValidHttpUrl(str: string): boolean {
   try {
@@ -228,9 +230,13 @@ router.put('/:id/resubmit', requireAuth, async (req: Request, res: Response) => 
 
 // Admin: approve or reject a submission
 router.put('/:id/review', requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  const { status, feedback } = req.body;
+  const { status, feedback, share: percent } = req.body;
   if (!['approved', 'rejected'].includes(status)) {
     res.status(400).json({ error: 'status must be approved or rejected' });
+    return;
+  }
+  if (status === 'approved' && !SHARES.includes(percent)) {
+    res.status(400).json({ error: 'Choose how much of the points to give: 100%, 75% or 50%' });
     return;
   }
   if (feedback && feedback.length > MAX_FEEDBACK) {
@@ -261,18 +267,8 @@ router.put('/:id/review', requireAuth, requireAdmin, async (req: Request, res: R
   const challenge = sub.challenge as { title: string; points: number; category: string; priority: string };
 
   if (status === 'approved') {
-    // Count other approved submissions to determine this person's completion rank.
-    // This one was just marked approved above, so it has to be left out.
-    const { count: priorApprovals } = await supabase
-      .from('submissions')
-      .select('id', { count: 'exact', head: true })
-      .eq('challenge_id', sub.challenge_id)
-      .eq('status', 'approved')
-      .neq('id', req.params.id);
-
-    const rank = (priorApprovals ?? 0) + 1;
-    const multiplier = rank === 1 ? 1 : rank === 2 ? 0.75 : rank === 3 ? 0.5 : 0.25;
-    const pointsAwarded = Math.round(challenge.points * multiplier);
+    // The admin decides the share; the order of approval plays no part
+    const pointsAwarded = Math.round(challenge.points * percent / 100);
 
     // Split evenly across whoever was on the team when the submission was made
     // (snapshotted on submissions.team_member_ids) — remainder goes to the submitter.
@@ -310,8 +306,7 @@ router.put('/:id/review', requireAuth, requireAdmin, async (req: Request, res: R
       points_awarded: pointsAwarded,
     });
 
-    const rankLabel = rank === 1 ? '1st' : rank === 2 ? '2nd' : rank === 3 ? '3rd' : `${rank}th`;
-    await notify(sub.user_id, 'submission_approved', `Your submission was approved! ${challenge.title} · +${pointsAwarded} pts (${rankLabel} to complete)`);
+    await notify(sub.user_id, 'submission_approved', `Your submission was approved! ${challenge.title} · +${pointsAwarded} pts${percent < 100 ? ` (${percent}% of ${challenge.points})` : ''}`);
 
     const teammateIds = memberIds.filter((id: string) => id !== sub.user_id);
     if (teammateIds.length) {

@@ -10,7 +10,7 @@ export interface Entry {
 export interface Crew {
   working: Entry[];
   review: Entry[];
-  finished: Entry[]; // in finishing order
+  finished: Entry[]; // in order of approval
 }
 
 const toEntry = (s: Submission): Entry => ({
@@ -18,6 +18,9 @@ const toEntry = (s: Submission): Entry => ({
   people: [{ id: s.user_id, name: s.user?.name ?? 'Unknown' }],
   extra: Math.max(0, (s.team_member_ids?.length ?? 1) - 1),
 });
+
+/** How many people or teams have taken a challenge on, finished or not. A team counts once. */
+export const crewSize = (crew: Crew) => crew.working.length + crew.review.length + crew.finished.length;
 
 /** Who is at which stage of a challenge. Someone asked for a revision is back to working on it. */
 export function crewOf(c: Challenge, submissions: Submission[]): Crew {

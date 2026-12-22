@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import type { Challenge } from '../types';
 import { dueText, plural } from '../lib/format';
 import ChallengeIcon from './ChallengeIcon';
-import { NextPoints, Status, Tag, UrgentTag, type StatusKind } from './kit';
+import { Points, Status, Tag, UrgentTag, type StatusKind } from './kit';
 import { AvatarGroup, morph, SPRING } from './smoothui';
 
 const isMine = (c: Challenge, userId: string) => !!c.pickers?.some(p => p.id === userId);
@@ -51,7 +51,7 @@ export default function ChallengeCard({ challenge: c, currentUserId, isOpen = fa
         <ChallengeIcon challenge={c} layoutId={ids?.icon} />
         {/* The button's hit area covers the whole card, see .ccard h3 button::after */}
         <h3>{onOpen ? <button type="button" aria-haspopup="dialog" onClick={onOpen}>{title}</button> : title}</h3>
-        {status !== 'approved' && <NextPoints base={c.points} approved={c.approved_count ?? 0} />}
+        {status !== 'approved' && <Points value={c.points} />}
         <ChallengeTags challenge={c}>{status && <Status kind={status} />}</ChallengeTags>
       </div>
       <p className="clamp-2">{c.description}</p>

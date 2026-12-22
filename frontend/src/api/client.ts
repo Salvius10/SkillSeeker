@@ -89,8 +89,9 @@ export const getSubmissions = () => api.get('/submissions').then(r => r.data);
 export const getMySubmissions = () => api.get('/submissions/my').then(r => r.data);
 export const submitChallenge = (challenge_id: string, content: string, submission_type?: string) =>
   api.post('/submissions', { challenge_id, content, submission_type }).then(r => r.data);
-export const reviewSubmission = (id: string, status: 'approved' | 'rejected', feedback?: string) =>
-  api.put(`/submissions/${id}/review`, { status, feedback }).then(r => r.data);
+/** `share` is the percent of the points to give; the API needs it on approval. */
+export const reviewSubmission = (id: string, status: 'approved' | 'rejected', feedback?: string, share?: number) =>
+  api.put(`/submissions/${id}/review`, { status, feedback, share }).then(r => r.data);
 export const getSubmissionMessages = (id: string): Promise<SubmissionMessage[]> =>
   api.get(`/submissions/${id}/messages`).then(r => r.data);
 export const postSubmissionMessage = (id: string, message: string): Promise<SubmissionMessage> =>

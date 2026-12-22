@@ -218,7 +218,7 @@ export default function CreateChallenge() {
                 <option value="" disabled>Choose points</option>
                 {pointChoices(form.points).map(n => <option key={n} value={n}>{n}</option>)}
               </select>
-              <span className="field__hint">The first approved submission gets the full amount, then 75%, 50% and 25%.</span>
+              <span className="field__hint">If several people take it on, you choose 100%, 75% or 50% for each when you approve.</span>
             </label>
             <div className="field">
               <span className="field__label">Employees can submit as</span>

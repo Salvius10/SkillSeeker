@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Check, Copy } from './icons';
 import type { Challenge, ChallengeTeam } from '../types';
 import { getChallengeTeam, getTeamInviteCode, submitChallenge } from '../api/client';
-import { apiError, dueText, prizeText } from '../lib/format';
+import { apiError, dueText } from '../lib/format';
 import { Avatar, Fact, Notice, Status } from './kit';
 import ChallengeHead from './ChallengeHead';
 import { ChallengeTags } from './ChallengeCard';
@@ -84,7 +84,7 @@ export default function ChallengeModal({
       </ChallengeHead>
       <div className="dialog__body detail">
         <dl className="facts">
-          {isOpen && submission !== 'approved' && <Fact label="Points">{prizeText(challenge.points, challenge.approved_count ?? 0)}</Fact>}
+          {isOpen && submission !== 'approved' && <Fact label="Points">{challenge.points.toLocaleString()}. If several people take it on, the admin gives each approved submission 100%, 75% or 50%.</Fact>}
           <Fact label="Due">{dueText(challenge.due_date).replace(/^Due /, '')}</Fact>
           <Fact label="Picked by">
             {challenge.pickers?.length ? (

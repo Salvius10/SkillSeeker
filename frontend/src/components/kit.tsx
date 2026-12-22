@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Warning } from './icons';
-import { apiError, initials, ordinal, pointsFor } from '../lib/format';
+import { apiError, initials } from '../lib/format';
 import { CHEST, Coins, SpinCoin, Sprite } from './pixel';
 import { TabIndicator } from './smoothui';
 
@@ -36,14 +36,9 @@ export const UrgentTag = () => <span className="urgent-tag">Urgent</span>;
 /** A plain label in a row of tags, such as a challenge's category. */
 export const Tag = ({ children }: { children: ReactNode }) => <span className="tag">{children}</span>;
 
-/** What the next person to finish would earn. */
-export function NextPoints({ base, approved }: { base: number; approved: number }) {
-  return (
-    <div className="points">
-      <Coins className="points__value" value={pointsFor(base, approved + 1)} scale={2} />
-      {approved > 0 && <div className="points__note">for {ordinal(approved + 1)} place</div>}
-    </div>
-  );
+/** A challenge's full points. Always the full amount, however many have finished: the admin settles the share on approval. */
+export function Points({ value }: { value: number }) {
+  return <div className="points"><Coins className="points__value" value={value} scale={2} /></div>;
 }
 
 /** Points someone has earned, e.g. on an approved submission. */
