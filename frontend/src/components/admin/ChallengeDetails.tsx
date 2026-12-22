@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { deleteChallenge, updateChallenge } from '../../api/client';
 import type { Challenge } from '../../types';
 import type { Crew, Entry } from '../../lib/crew';
-import { apiError, daysLeft, dueText, ordinal, plural, shortDate } from '../../lib/format';
+import { apiError, bonusFor, daysLeft, dueText, ordinal, plural, shortDate } from '../../lib/format';
 import ChallengeHead from '../ChallengeHead';
 import SampleList from '../SampleList';
 import Dialog from '../Dialog';
@@ -59,7 +59,7 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
         <div className="dialog__body detail">
           {c.description && <p className="prose">{c.description}</p>}
           <dl className="facts">
-            <Fact label="Points">{c.points.toLocaleString()}</Fact>
+            <Fact label="Points">{c.points.toLocaleString()}{bonusFor(c.priority) > 0 && ` + ${bonusFor(c.priority)} urgent bonus`}</Fact>
             <Fact label="Due">{c.due_date ? `${shortDate(c.due_date)}${isOpen && days !== null && days > 1 ? `, ${days} days left` : ''}` : dueText(null)}</Fact>
             {(crew.working.length > 0 || (!crew.review.length && !crew.finished.length)) && (
               <Fact label="Working on it">{crew.working.length ? <Entries entries={crew.working} /> : isOpen ? 'Nobody yet' : 'Nobody'}</Fact>

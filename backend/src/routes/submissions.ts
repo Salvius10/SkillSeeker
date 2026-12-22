@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { supabase } from '../db';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 import { notify, notifyAdmins, notifyUsers } from '../lib/notify';
+import { awardFor, bonusFor, SHARES } from '../lib/points';
 
 const router = Router();
 
@@ -9,8 +10,6 @@ const URL_TYPES = new Set(['github_url', 'presentation_url', 'folder_url']);
 const MAX_CONTENT = 5000;
 const MAX_MESSAGE = 2000;
 const MAX_FEEDBACK = 2000;
-// Percent of a challenge's points an admin can give on approval. Mirrored in frontend/src/lib/format.ts.
-const SHARES = [100, 75, 50];
 
 function isValidHttpUrl(str: string): boolean {
   try {
@@ -267,8 +266,10 @@ router.put('/:id/review', requireAuth, requireAdmin, async (req: Request, res: R
   const challenge = sub.challenge as { title: string; points: number; category: string; priority: string };
 
   if (status === 'approved') {
-    // The admin decides the share; the order of approval plays no part
-    const pointsAwarded = Math.round(challenge.points * percent / 100);
+    // The admin decides the share; the order of approval plays no part. Urgent challenges add a bonus on top.
+    const bonus = bonusFor(challenge.priority);
+    const pointsAwarded = awardFor(challenge.points, percent, challenge.priority);
+    const breakdown = [percent < 100 && `${percent}% of ${challenge.points}`, bonus && `includes +${bonus} urgent bonus`].filter(Boolean).join(', ');
 
     // Split evenly across whoever was on the team when the submission was made
     // (snapshotted on submissions.team_member_ids) — remainder goes to the submitter.
@@ -306,7 +307,7 @@ router.put('/:id/review', requireAuth, requireAdmin, async (req: Request, res: R
       points_awarded: pointsAwarded,
     });
 
-    await notify(sub.user_id, 'submission_approved', `Your submission was approved! ${challenge.title} · +${pointsAwarded} pts${percent < 100 ? ` (${percent}% of ${challenge.points})` : ''}`);
+    await notify(sub.user_id, 'submission_approved', `Your submission was approved! ${challenge.title} · +${pointsAwarded} pts${breakdown && ` (${breakdown})`}`);
 
     const teammateIds = memberIds.filter((id: string) => id !== sub.user_id);
     if (teammateIds.length) {

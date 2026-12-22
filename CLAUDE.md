@@ -65,6 +65,8 @@ Neither project has a test suite yet.
 
 There is no notifications page or analytics page any more. The backend still records notifications and serves `/notifications` and `/analytics`, but the frontend only uses the notification stream, for the admin's live review count.
 
+The sidebar collapses to a strip of icons on screens wider than 900px (`Sidebar.tsx`, remembered in localStorage as `gq_sidebar_collapsed`); the phone drawer always shows in full.
+
 ### State management
 
 - `AuthContext` (`context/AuthContext.tsx`) — current user, token, login/logout. Persists token in localStorage.
@@ -141,7 +143,7 @@ Pixel art lives in `components/pixel.tsx`: a sprite is rows of characters, one p
 
 Shared pieces: `components/kit.tsx` (Avatar, Status, Tabs, Notice, Empty, Loading, Bar, Message...), `components/Dialog.tsx` (native `<dialog>`; use it for every modal), `components/SubmitForm.tsx` (first submission and revisions), `lib/format.ts` (dates, plurals, and `SHARES`, the 100/75/50% an admin can give, which mirrors the backend: change both together).
 
-Challenges, both roles: a list item grows into its dialog. `morph(id)` in `components/smoothui.tsx` gives the item and the dialog matching `layoutId`s, `Dialog` takes `morphId`, and the dialog needs an `AnimatePresence` around it. `ChallengeHead` and `ChallengeIcon` (icon chosen from title and category keywords) are shared; Everyone always sees a challenge's full points, however many have finished. On Submission Review the admin chooses 100%, 75% or 50% when more than one person or team took the challenge on (`crewSize` in `lib/crew.ts`); someone alone on it gets 100%. The order of approval plays no part. The admin side is `pages/admin/AllChallenges.tsx` with `components/admin/` (`ChallengeDetails`, `EditChallenge`); `lib/crew.ts` works out who is working, in review or finished from picks and submissions.
+Challenges, both roles: a list item grows into its dialog. `morph(id)` in `components/smoothui.tsx` gives the item and the dialog matching `layoutId`s, `Dialog` takes `morphId`, and the dialog needs an `AnimatePresence` around it. `ChallengeHead` and `ChallengeIcon` (icon chosen from title and category keywords) are shared; Everyone always sees a challenge's full points, however many have finished. On Submission Review the admin chooses 100%, 75% or 50% when more than one person or team took the challenge on (`crewSize` in `lib/crew.ts`); someone alone on it gets 100%. The order of approval plays no part. An urgent challenge adds 100 points on top (`URGENT_BONUS`, in `backend/src/lib/points.ts` and mirrored in `lib/format.ts`): the share never reduces it, `points_awarded` includes it, and `challenges.points` does not. The admin side is `pages/admin/AllChallenges.tsx` with `components/admin/` (`ChallengeDetails`, `EditChallenge`); `lib/crew.ts` works out who is working, in review or finished from picks and submissions.
 
 Animation uses `motion` (`motion/react`). `components/smoothui.tsx` holds the pieces adapted from SmoothUI and the shared `SPRING`; keep its licence line. `MotionConfig reducedMotion="user"` in `App.tsx` covers people who ask for less movement.
 

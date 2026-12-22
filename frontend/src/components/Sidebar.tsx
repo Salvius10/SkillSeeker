@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Challenges, Bookmark, News, Trophy, User, Plus, Review, SignOut, Users, type Icon as IconType } from './icons';
+import { Challenges, Bookmark, News, Trophy, User, Plus, Review, SignOut, Users, Collapse, Expand, type Icon as IconType } from './icons';
 import { useAuth, type View } from '../context/AuthContext';
 import { Avatar, Tabs } from './kit';
 
@@ -14,6 +15,9 @@ export const Brand = () => (
 // Pages both views have, so switching can stay on them
 const SHARED = ['/leaderboard'];
 
+// Remembered in this browser, so the menu stays the way you left it
+const COLLAPSED_KEY = 'gq_sidebar_collapsed';
+
 interface Props {
   open: boolean; // phones only: the menu is always visible on wider screens
   pendingReviewCount: number;
@@ -24,6 +28,14 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
   const { user, isAdmin, view, setView, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  // Wider screens only: a narrow strip of icons. The phone menu always shows in full, see index.css
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
+  const toggle = () => {
+    localStorage.setItem(COLLAPSED_KEY, collapsed ? '0' : '1');
+    setCollapsed(!collapsed);
+  };
+  const toggleLabel = collapsed ? 'Expand menu' : 'Collapse menu';
 
   const items: { to: string; icon: IconType; label: string; count?: number }[] = user?.role === 'admin'
     ? [
@@ -51,8 +63,13 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
   };
 
   return (
-    <div id="sidebar" className={`sidebar${open ? ' is-open' : ''}`}>
-      <Brand />
+    <div id="sidebar" className={`sidebar${open ? ' is-open' : ''}${collapsed ? ' is-collapsed' : ''}`}>
+      <div className="sidebar__head">
+        <Brand />
+        <button type="button" className="icon-btn sidebar__toggle" onClick={toggle} title={toggleLabel} aria-label={toggleLabel}>
+          {collapsed ? <Expand aria-hidden /> : <Collapse aria-hidden />}
+        </button>
+      </div>
 
       {/* For testing: an admin can see and use the app as an employee would */}
       {isAdmin && (
@@ -64,7 +81,7 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
 
       <nav className="nav" aria-label="Main">
         {items.map(({ to, icon: Icon, label, count = 0 }) => (
-          <NavLink key={to} to={to} onClick={onNavigate}>
+          <NavLink key={to} to={to} title={collapsed ? label : undefined} onClick={onNavigate}>
             <Icon aria-hidden />
             <span className="nav__label">{label}</span>
             {count > 0 && <span className="count">{count > 99 ? '99+' : count}<span className="sr-only"> waiting</span></span>}

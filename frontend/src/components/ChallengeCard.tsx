@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import type { Challenge } from '../types';
-import { dueText, plural } from '../lib/format';
+import { bonusFor, dueText, plural } from '../lib/format';
 import ChallengeIcon from './ChallengeIcon';
 import { Points, Status, Tag, UrgentTag, type StatusKind } from './kit';
 import { AvatarGroup, morph, SPRING } from './smoothui';
@@ -18,6 +18,10 @@ function cardStatus(c: Challenge, userId: string): StatusKind | null {
 /** Urgent, still open, and this person hasn't submitted yet. */
 export const needsAttention = (c: Challenge) =>
   c.priority === 'urgent' && c.status === 'open' && !c.my_submission_status;
+
+/** The urgent bonus this person can still earn on it, or 0. */
+export const openBonus = (c: Challenge) =>
+  c.status === 'open' && c.my_submission_status !== 'approved' ? bonusFor(c.priority) : 0;
 
 /** The line under a challenge's title, on its card and in its dialog: category and Urgent as tags, then where it stands. */
 export function ChallengeTags({ challenge: c, children }: { challenge: Challenge; children?: ReactNode }) {
@@ -51,7 +55,7 @@ export default function ChallengeCard({ challenge: c, currentUserId, isOpen = fa
         <ChallengeIcon challenge={c} layoutId={ids?.icon} />
         {/* The button's hit area covers the whole card, see .ccard h3 button::after */}
         <h3>{onOpen ? <button type="button" aria-haspopup="dialog" onClick={onOpen}>{title}</button> : title}</h3>
-        {status !== 'approved' && <Points value={c.points} />}
+        <Points value={c.points} extra={openBonus(c)} />
         <ChallengeTags challenge={c}>{status && <Status kind={status} />}</ChallengeTags>
       </div>
       <p className="clamp-2">{c.description}</p>

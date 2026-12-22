@@ -82,7 +82,7 @@ Problem statement
 Ganit builds voice bots for several clients and for internal use, and each one has to be tested for accuracy, cost and call quality before and after release. Each bot currently has its own evals code. The same work is repeated for every solution, results can't be compared across bots, and a new check has to be added in several places. A shared evals framework would shorten delivery for every new voice bot and give clients a consistent, auditable view of quality.
 
 Objective
-Build reusable evals code that plugs into any of our voice bots, internal or client, so it doesn't have to be rebuilt for each solution.",Voice AI,400,31-12-2026,open,urgent,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-01 12:32:31.149276+00,"- Plugs into at least 2 of our existing voice bots through config, no changes to the bots
+Build reusable evals code that plugs into any of our voice bots, internal or client, so it doesn't have to be rebuilt for each solution.",Voice AI,400,31-12-2026,open,normal,82d7697f-0ad5-408e-8484-c45a97a9f999,2026-12-01 12:32:31.149276+00,"- Plugs into at least 2 of our existing voice bots through config, no changes to the bots
 - Add or remove evals from config without touching code
 - Each run gives a JSON file and a report with run ID, bot, version and timestamp, so results can be traced back
 - Cost and latency per call reported, plus an audit log of runs","- Code (GitHub repo or zip) with a README
@@ -90,7 +90,7 @@ Build reusable evals code that plugs into any of our voice bots, internal or cli
 - Architecture diagram (draw.io file, .drawio)
 - 1-page write-up: your approach, the flow, and your numbers against each acceptance criterion
 
-Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.","Urgent, so +100 points. Sample input: recordings or transcripts from two of our voice bots.","[""github_url"", ""folder_url""]",,[]
+Submit all diagrams as editable draw.io files (.drawio), not images or screenshots.",Sample input: recordings or transcripts from two of our voice bots.,"[""github_url"", ""folder_url""]",,[]
 823b445a-a248-4837-ba2d-fbcdc162b197,Fraudulent Document Identification,"Industry: Banking
 Problem type: Document fraud detection
 Beneficiary: Bank onboarding and loan ops teams

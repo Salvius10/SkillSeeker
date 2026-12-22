@@ -36,9 +36,14 @@ export const UrgentTag = () => <span className="urgent-tag">Urgent</span>;
 /** A plain label in a row of tags, such as a challenge's category. */
 export const Tag = ({ children }: { children: ReactNode }) => <span className="tag">{children}</span>;
 
-/** A challenge's full points. Always the full amount, however many have finished: the admin settles the share on approval. */
-export function Points({ value }: { value: number }) {
-  return <div className="points"><Coins className="points__value" value={value} scale={2} /></div>;
+/** A challenge's full points. Always the full amount, however many have finished: the admin settles the share on approval. `extra`: the urgent bonus, in small print under it. */
+export function Points({ value, extra = 0 }: { value: number; extra?: number }) {
+  return (
+    <div className="points">
+      <Coins className="points__value" value={value} scale={2} />
+      {extra > 0 && <small className="points__extra">+{extra} extra<span className="sr-only"> points, because it is urgent</span></small>}
+    </div>
+  );
 }
 
 /** Points someone has earned, e.g. on an approved submission. */
