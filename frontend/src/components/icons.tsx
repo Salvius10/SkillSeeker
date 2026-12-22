@@ -54,6 +54,13 @@ const px = (Drawn: Svg): Icon => function PixelIcon({ size = 24, ...props }) {
   return <Drawn width={side} height={side} shapeRendering="crispEdges" focusable="false" {...props} />;
 };
 
+// Drawn here, as the package has no sidebar icon: a window with a side panel, and an arrow for the way it will move
+const sidebar = (arrow: string): Svg => props => (
+  <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+    <path d={`M4 4h16v2H4zM4 18h16v2H4zM2 6h2v12H2zM20 6h2v12h-2zM8 6h2v12H8z${arrow}`} />
+  </svg>
+);
+
 // Navigation
 export const Challenges = px(MapSvg); // a treasure map: every quest on offer
 export const Bookmark = px(BookmarkSvg);
@@ -65,6 +72,8 @@ export const Plus = px(PlusSvg);
 export const Review = px(CheckboxOn);
 export const SignOut = px(Logout);
 export const Menu = px(MenuSvg);
+export const Collapse = px(sidebar('M13 11h2v2h-2zM15 9h2v2h-2zM15 13h2v2h-2z'));
+export const Expand = px(sidebar('M15 11h2v2h-2zM13 9h2v2h-2zM13 13h2v2h-2z'));
 
 // Actions and states
 export const X = px(Close);

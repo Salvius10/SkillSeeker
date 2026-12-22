@@ -48,9 +48,13 @@ export const pointChoices = (current: string | number) => {
   return n > 0 && !POINT_CHOICES.includes(n) ? [...POINT_CHOICES, n].sort((a, b) => a - b) : POINT_CHOICES;
 };
 
-/** Percent of a challenge's points an admin can give on approval. Mirrors SHARES in backend/src/routes/submissions.ts. */
+/** Percent of a challenge's points an admin can give on approval. Mirrors backend/src/lib/points.ts. */
 export const SHARES = [100, 75, 50];
 export const pointsFor = (base: number, share: number) => Math.round((base * share) / 100);
+
+/** Extra points for an urgent challenge, on top of whatever share is given. Mirrors backend/src/lib/points.ts. */
+export const URGENT_BONUS = 100;
+export const bonusFor = (priority?: string) => (priority === 'urgent' ? URGENT_BONUS : 0);
 
 // points_awarded is the whole team's award. The API splits it evenly and gives the submitter the remainder.
 export function myShare(s?: { points_awarded?: number | null; team_member_ids?: string[] | null }) {

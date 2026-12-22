@@ -5,7 +5,7 @@ import { getChallenges, getSubmissions, reviewSubmission } from '../../api/clien
 import type { Challenge, Submission } from '../../types';
 import { useAppContext } from '../../context/AppContext';
 import { crewOf, crewSize } from '../../lib/crew';
-import { apiError, plural, pointsFor, SHARES, timeAgo } from '../../lib/format';
+import { apiError, bonusFor, plural, pointsFor, SHARES, timeAgo } from '../../lib/format';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
 import { Avatar, Choices, Empty, Loading, Meta, Notice } from '../../components/kit';
 import { Coins } from '../../components/pixel';
@@ -14,8 +14,8 @@ type Decision = 'approved' | 'rejected';
 
 const SHARE_OPTIONS = SHARES.map(n => ({ key: String(n), label: `${n}%` }));
 
-/** `attempts`: how many people or teams took the challenge on. Alone gets full points; otherwise the admin picks a share. */
-function ReviewCard({ submission: s, attempts, onDone }: { submission: Submission; attempts: number; onDone: () => void }) {
+/** `attempts`: how many people or teams took the challenge on. Alone gets full points; otherwise the admin picks a share. `bonus`: added on top for an urgent challenge. */
+function ReviewCard({ submission: s, attempts, bonus, onDone }: { submission: Submission; attempts: number; bonus: number; onDone: () => void }) {
   const shared = attempts > 1;
   const points = s.challenge?.points ?? 0;
   const [picked, setPicked] = useState<number | null>(null);
@@ -52,7 +52,7 @@ function ReviewCard({ submission: s, attempts, onDone }: { submission: Submissio
         <div style={{ marginTop: 16 }}>
           <Meta items={[
             SUBMISSION_FORMATS.find(f => f.key === s.submission_type)?.label ?? 'Text',
-            points > 0 && <>Worth {shared && 'up to '}<Coins value={points} /></>,
+            points > 0 && <>Worth {shared && 'up to '}<Coins value={points} />{bonus > 0 && ` + ${bonus} urgent bonus`}</>,
           ]} />
         </div>
       </div>
@@ -62,7 +62,7 @@ function ReviewCard({ submission: s, attempts, onDone }: { submission: Submissio
             <span className="field__label">Points to give</span>
             <Choices label="Points to give" options={SHARE_OPTIONS} selected={picked === null ? [] : [String(picked)]} onToggle={key => { setPicked(Number(key)); setError(''); }} />
             <span className="field__hint">
-              {picked === null ? `${plural(attempts, 'person or team', 'people or teams')} took this on.` : `Gives ${pointsFor(points, picked).toLocaleString()} of ${points.toLocaleString()} points.`}
+              {picked === null ? `${plural(attempts, 'person or team', 'people or teams')} took this on.` : `Gives ${pointsFor(points, picked).toLocaleString()} of ${points.toLocaleString()} points${bonus > 0 ? `, plus the ${bonus} urgent bonus: ${(pointsFor(points, picked) + bonus).toLocaleString()} in total` : ''}.`}
             </span>
           </div>
         )}
@@ -103,6 +103,8 @@ export default function SubmissionReview() {
   const pending = data.submissions.filter(s => s.status === 'pending');
   const attempts = new Map(data.challenges.map(c => [c.id, crewSize(crewOf(c, data.submissions))]));
 
+  const bonuses = new Map(data.challenges.map(c => [c.id, bonusFor(c.priority)]));
+
   if (pending.length === 0) {
     return (
       <Empty title="Nothing to review" action={<Link className="btn btn--secondary" to="/admin/challenges">Go to All Quests</Link>}>
@@ -119,6 +121,7 @@ export default function SubmissionReview() {
           key={s.id}
           submission={s}
           attempts={attempts.get(s.challenge_id) ?? 1}
+          bonus={bonuses.get(s.challenge_id) ?? 0}
           onDone={() => {
             // Off the list at once; the reload brings its real state
             setData(prev => ({ ...prev!, submissions: prev!.submissions.map(x => x.id === s.id ? { ...x, status: 'approved' } : x) }));

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { supabase } from '../db';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 import { notifyAllEmployees, notifyUsers } from '../lib/notify';
+import { bonusFor } from '../lib/points';
 import { removeSampleFiles } from './samples';
 
 const router = Router();
@@ -45,7 +46,7 @@ function publishError(c: Record<string, unknown>): string | null {
 }
 
 // Runs once per challenge, when it first becomes visible to employees.
-async function announceChallenge(challenge: { id: string; title: string; description: string; points: number }, adminId: string) {
+async function announceChallenge(challenge: { id: string; title: string; description: string; points: number; priority: string }, adminId: string) {
   await supabase.from('news_posts').insert({
     title: `New Challenge: ${challenge.title}`,
     content: challenge.description,
@@ -53,7 +54,8 @@ async function announceChallenge(challenge: { id: string; title: string; descrip
     user_id: adminId,
     challenge_id: challenge.id,
   });
-  await notifyAllEmployees('new_challenge', `New challenge available: ${challenge.title} · ${challenge.points} pts`);
+  const bonus = bonusFor(challenge.priority);
+  await notifyAllEmployees('new_challenge', `New challenge available: ${challenge.title} · ${challenge.points} pts${bonus ? ` +${bonus} urgent bonus` : ''}`);
 }
 
 router.get('/', requireAuth, async (req: Request, res: Response) => {

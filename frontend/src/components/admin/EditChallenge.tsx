@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { updateChallenge } from '../../api/client';
 import type { Challenge } from '../../types';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
-import { apiError, pointChoices } from '../../lib/format';
+import { apiError, pointChoices, URGENT_BONUS } from '../../lib/format';
 import { Choices, Notice } from '../kit';
 import SampleInputs, { useSampleFiles } from './SampleInputs';
 
@@ -92,6 +92,7 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
           <label className="field"><span className="field__label">Priority</span><select {...bind('priority')}><option value="normal">Normal</option><option value="urgent">Urgent</option></select></label>
           <label className="field"><span className="field__label">Due date</span><input type="date" {...bind('due_date')} /></label>
         </div>
+        {form.priority === 'urgent' && <p className="field__hint">Urgent adds {URGENT_BONUS} points on top of the points above.</p>}
         {Number(form.points) !== c.points && <p className="field__hint">New points apply to submissions approved from now on. Points already awarded don’t change.</p>}
         <label className="field"><span className="field__label">Description</span><textarea {...bind('description')} /></label>
         <label className="field"><span className="field__label">Acceptance criteria</span><textarea {...bind('acceptance_criteria')} /></label>

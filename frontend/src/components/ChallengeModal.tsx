@@ -5,7 +5,7 @@ import { getChallengeTeam, getTeamInviteCode, submitChallenge } from '../api/cli
 import { apiError, dueText } from '../lib/format';
 import { Avatar, Fact, Notice, Status } from './kit';
 import ChallengeHead from './ChallengeHead';
-import { ChallengeTags } from './ChallengeCard';
+import { ChallengeTags, openBonus } from './ChallengeCard';
 import SampleList from './SampleList';
 import Dialog from './Dialog';
 import SubmitForm from './SubmitForm';
@@ -37,6 +37,7 @@ export default function ChallengeModal({
   const titleId = useId();
   const submission = challenge.my_submission_status;
   const isOpen = challenge.status === 'open';
+  const bonus = openBonus(challenge);
   const canPick = !isPicked && !submission && isOpen;
   const canSubmit = isPicked && !submission;
 
@@ -84,7 +85,11 @@ export default function ChallengeModal({
       </ChallengeHead>
       <div className="dialog__body detail">
         <dl className="facts">
-          {isOpen && submission !== 'approved' && <Fact label="Points">{challenge.points.toLocaleString()}. If several people take it on, the admin gives each approved submission 100%, 75% or 50%.</Fact>}
+          <Fact label="Points">
+            {challenge.points.toLocaleString()}
+            {bonus > 0 && ` + ${bonus} extra because it is urgent, so up to ${(challenge.points + bonus).toLocaleString()} in total`}
+            {isOpen && submission !== 'approved' && `. If several people take it on, the admin gives each approved submission 100%, 75% or 50%${bonus > 0 ? ` of the ${challenge.points.toLocaleString()}, and everyone approved gets the full ${bonus} extra` : ''}.`}
+          </Fact>
           <Fact label="Due">{dueText(challenge.due_date).replace(/^Due /, '')}</Fact>
           <Fact label="Picked by">
             {challenge.pickers?.length ? (

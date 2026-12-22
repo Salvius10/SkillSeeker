@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createChallenge, getChallenge, getChallenges, updateChallenge } from '../../api/client';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
 import { missingFields } from '../../lib/draft';
-import { apiError, pointChoices } from '../../lib/format';
+import { apiError, pointChoices, URGENT_BONUS } from '../../lib/format';
 import type { Challenge, SampleFile } from '../../types';
 import ChallengePreview from '../../components/ChallengePreview';
 import SampleInputs, { useSampleFiles } from '../../components/admin/SampleInputs';
@@ -235,7 +235,7 @@ export default function CreateChallenge() {
             <label className="field">
               <span className="field__label">Priority</span>
               <select {...bind('priority')}><option value="normal">Normal</option><option value="urgent">Urgent</option></select>
-              {form.priority === 'urgent' && <span className="field__hint">Shown first on the challenges page, marked Urgent.</span>}
+              {form.priority === 'urgent' && <span className="field__hint">Shown first on the challenges page, marked Urgent. Adds {URGENT_BONUS} points on top of the points above.</span>}
             </label>
           </div>
 

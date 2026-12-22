@@ -4,6 +4,7 @@ import { getChallenges, getMyPicks, getMySubmissions, unpickChallenge, withMySub
 import { useAuth } from '../context/AuthContext';
 import type { Challenge, Submission } from '../types';
 import { apiError, dueText, myShare } from '../lib/format';
+import { openBonus } from '../components/ChallengeCard';
 import ChallengeModal from '../components/ChallengeModal';
 import SubmissionThread from '../components/SubmissionThread';
 import { Earned, Empty, Loading, Notice, Points } from '../components/kit';
@@ -87,6 +88,7 @@ export default function MyChallenges() {
                       <div className="meta">
                         <span>{c.category}</span>
                         {status !== 'approved' && <span>{dueText(c.due_date)}</span>}
+                        {openBonus(c) > 0 && <span>+{openBonus(c)} extra points, urgent</span>}
                         {c.status === 'closed' && status !== 'approved' && <span>Closed</span>}
                       </div>
                     </div>
