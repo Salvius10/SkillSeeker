@@ -8,7 +8,7 @@ import { SpinCoin } from './pixel';
 
 const PAGE_META: Record<string, { title: string; sub: string }> = {
   '/challenges':       { title: 'All Quests',        sub: 'Pick one, submit your work and earn points.' },
-  '/my-challenges':    { title: 'My Challenges',     sub: 'What you have picked and where each one stands.' },
+  '/my-challenges':    { title: 'My Quest',          sub: 'What you have picked and where each one stands.' },
   '/my-team':          { title: 'My Team',           sub: 'Who you are working with on each challenge.' },
   '/news':             { title: 'News Feed',         sub: 'New challenges and approved work from every team.' },
   '/leaderboard':      { title: 'Leaderboard',       sub: 'Points earned from approved submissions.' },
