@@ -1,0 +1,9 @@
+{
+  "document": "sample-pan-card",
+  "type": "PAN",
+  "verdict": "forged",
+  "reasons": [
+    "The font in the date of birth differs from the rest of the card.",
+    "Edges around the photo suggest it was replaced."
+  ]
+}

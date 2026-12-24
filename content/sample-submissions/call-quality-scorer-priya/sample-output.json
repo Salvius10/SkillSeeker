@@ -1,0 +1,14 @@
+{
+  "call_id": "SAMPLE-014",
+  "language": "Tamil",
+  "scores": {
+    "resolution": 5,
+    "empathy": 4,
+    "compliance": 5,
+    "escalation": 3,
+    "clarity": 4
+  },
+  "out_of": 5,
+  "needs_review": true,
+  "reason": "The customer asked twice for a supervisor before the call was escalated."
+}

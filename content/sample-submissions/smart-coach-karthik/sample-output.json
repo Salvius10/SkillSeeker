@@ -1,0 +1,11 @@
+{
+  "scenario": "First-time term insurance buyer",
+  "language": "Hindi",
+  "scores": {
+    "empathy": 4,
+    "product_communication": 3,
+    "closing": 4
+  },
+  "out_of": 5,
+  "feedback": "Explain the exclusions before moving to the premium."
+}

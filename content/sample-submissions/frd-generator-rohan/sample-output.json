@@ -1,0 +1,12 @@
+{
+  "project": "Visitor log",
+  "requirements": [
+    {
+      "id": "FR-1",
+      "text": "Reception can record a visitor and their host."
+    }
+  ],
+  "open_questions": [
+    "How long are visitor records kept?"
+  ]
+}
