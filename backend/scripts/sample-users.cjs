@@ -1,5 +1,6 @@
 // Adds the made-up employees in content/sample-users.json who aren't there yet, with their submissions.
 // One with a `share` is approved; one without waits in Submission Review for an admin.
+// Each links to its folder in content/sample-submissions, unless it has its own `url`.
 // Notifies nobody and changes no quest.
 // They have no sign-in account, so nobody can log in as them.
 //   node scripts/sample-users.cjs           check only, write nothing
@@ -40,7 +41,7 @@ async function add(people, plan) {
     const mine = { user_id: s.userId, challenge_id: s.challenge };
     await run(db.from('picks').insert(mine));
     const [saved] = await run(db.from('submissions').insert({
-      ...mine, content: LINK + s.folder, submission_type: s.type, team_member_ids: [s.userId], created_at: s.submitted,
+      ...mine, content: s.url ?? LINK + s.folder, submission_type: s.type, team_member_ids: [s.userId], created_at: s.submitted,
     }).select('id'));
     if (!s.share) continue; // still picked and pending, as when someone has just submitted
     await run(db.from('submissions').update({ status: 'approved', reviewed_at: s.reviewed, points_awarded: s.award }).eq('id', saved.id));

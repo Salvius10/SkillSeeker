@@ -17,6 +17,6 @@
     { "user": "rohan", "challenge": "823b445a-a248-4837-ba2d-fbcdc162b197", "type": "folder_url", "folder": "document-fraud-rohan", "share": 100, "submitted": "2026-12-21T10:00:00Z", "reviewed": "2026-12-22T10:40:00Z", "feedback": "Clear reasons for each flag, and simple to call from other tools." },
     { "user": "rohan", "challenge": "ef7bfde4-8f04-4ebb-b9cc-fb375e4993c5", "type": "folder_url", "folder": "frd-generator-rohan", "share": 50, "submitted": "2026-12-22T06:50:00Z", "reviewed": "2026-12-23T09:00:00Z", "feedback": "A good start. It misses duplicate change requests." },
     { "user": "sneha", "challenge": "39574c3b-5ba8-4aeb-987c-0ef1ebb64bce", "type": "github_url", "folder": "contextual-extraction-sneha", "submitted": "2026-12-24T04:35:00Z" },
-    { "user": "arjun", "challenge": "74db8044-cdb7-4253-919e-8af278d3767b", "type": "folder_url", "folder": "voice-bot-evals-arjun", "submitted": "2026-12-24T05:20:00Z" }
+    { "user": "arjun", "challenge": "74db8044-cdb7-4253-919e-8af278d3767b", "type": "folder_url", "folder": "voice-bot-evals-arjun", "url": "https://storage.example.com/uploads/project-files/", "submitted": "2026-12-24T05:20:00Z" }
   ]
 }
