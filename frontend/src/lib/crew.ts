@@ -19,8 +19,11 @@ const toEntry = (s: Submission): Entry => ({
   extra: Math.max(0, (s.team_member_ids?.length ?? 1) - 1),
 });
 
+/** Everyone who took a challenge on, whatever stage they are at. */
+export const pickedBy = (crew: Crew) => [...crew.working, ...crew.review, ...crew.finished];
+
 /** How many people or teams have taken a challenge on, finished or not. A team counts once. */
-export const crewSize = (crew: Crew) => crew.working.length + crew.review.length + crew.finished.length;
+export const crewSize = (crew: Crew) => pickedBy(crew).length;
 
 /** Who is at which stage of a challenge. Someone asked for a revision is back to working on it. */
 export function crewOf(c: Challenge, submissions: Submission[]): Crew {

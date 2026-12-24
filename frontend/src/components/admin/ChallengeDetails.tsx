@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteChallenge, updateChallenge } from '../../api/client';
 import type { Challenge } from '../../types';
-import type { Crew, Entry } from '../../lib/crew';
+import { pickedBy, type Crew, type Entry } from '../../lib/crew';
 import { apiError, bonusFor, daysLeft, dueText, plural, shortDate } from '../../lib/format';
 import ChallengeHead from '../ChallengeHead';
 import SampleList from '../SampleList';
@@ -40,7 +40,7 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
 
   const isOpen = c.status === 'open';
   const entries = c.entry_count ?? 0;
-  const pickedBy = [...crew.working, ...crew.review, ...crew.finished]; // everyone who took it on, whatever stage they are at
+  const pickers = pickedBy(crew);
   const days = c.due_date ? daysLeft(c.due_date) : null;
 
   const run = async (action: () => Promise<unknown>, fallback: string) => {
@@ -62,7 +62,7 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
           <dl className="facts">
             <Fact label="Points">{c.points.toLocaleString()}{bonusFor(c.priority) > 0 && ` + ${bonusFor(c.priority)} urgent bonus`}</Fact>
             <Fact label="Due">{c.due_date ? `${shortDate(c.due_date)}${isOpen && days !== null && days > 1 ? `, ${days} days left` : ''}` : dueText(null)}</Fact>
-            <Fact label="Picked by">{pickedBy.length ? <Entries entries={pickedBy} /> : isOpen ? 'Nobody yet' : 'Nobody'}</Fact>
+            <Fact label="Picked by">{pickers.length ? <Entries entries={pickers} /> : isOpen ? 'Nobody yet' : 'Nobody'}</Fact>
             <Fact label="Open to employees">
               <Switch
                 checked={isOpen} label="Open to employees" disabled={busy}
