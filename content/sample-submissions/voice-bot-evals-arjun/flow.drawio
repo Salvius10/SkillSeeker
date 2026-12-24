@@ -1,0 +1,12 @@
+<mxfile><diagram name="Flow"><mxGraphModel><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="b0" value="Read config" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="150" height="60" as="geometry"/></mxCell>
+<mxCell id="b1" value="Run test calls" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="240" y="40" width="150" height="60" as="geometry"/></mxCell>
+<mxCell id="b2" value="Score each call" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="440" y="40" width="150" height="60" as="geometry"/></mxCell>
+<mxCell id="b3" value="Save JSON and log" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="640" y="40" width="150" height="60" as="geometry"/></mxCell>
+<mxCell id="b4" value="Write report" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="840" y="40" width="150" height="60" as="geometry"/></mxCell>
+<mxCell id="l0" style="endArrow=classic;html=1;" edge="1" parent="1" source="b0" target="b1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="l1" style="endArrow=classic;html=1;" edge="1" parent="1" source="b1" target="b2"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="l2" style="endArrow=classic;html=1;" edge="1" parent="1" source="b2" target="b3"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="l3" style="endArrow=classic;html=1;" edge="1" parent="1" source="b3" target="b4"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>
