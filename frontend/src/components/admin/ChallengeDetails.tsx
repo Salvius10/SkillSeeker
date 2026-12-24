@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { deleteChallenge, updateChallenge } from '../../api/client';
 import type { Challenge } from '../../types';
 import type { Crew, Entry } from '../../lib/crew';
-import { apiError, bonusFor, daysLeft, dueText, ordinal, plural, shortDate } from '../../lib/format';
+import { apiError, bonusFor, daysLeft, dueText, plural, shortDate } from '../../lib/format';
 import ChallengeHead from '../ChallengeHead';
 import SampleList from '../SampleList';
 import Dialog from '../Dialog';
@@ -11,13 +11,13 @@ import { Avatar, Fact, Notice, Status } from '../kit';
 import { Switch } from '../smoothui';
 import EditChallenge from './EditChallenge';
 
-function Entries({ entries, note }: { entries: Entry[]; note?: (index: number) => string }) {
+function Entries({ entries }: { entries: Entry[] }) {
   return (
     <ul className="people">
-      {entries.map((e, i) => (
+      {entries.map(e => (
         <li key={e.id} className="person">
           <Avatar name={e.people[0].name} size="sm" />
-          <span>{e.people.map(p => p.name).join(', ')}{e.extra > 0 && ` and ${plural(e.extra, 'teammate')}`}{note && <small> {note(i)}</small>}</span>
+          <span>{e.people.map(p => p.name).join(', ')}{e.extra > 0 && ` and ${plural(e.extra, 'teammate')}`}</span>
         </li>
       ))}
     </ul>
@@ -40,6 +40,7 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
 
   const isOpen = c.status === 'open';
   const entries = c.entry_count ?? 0;
+  const pickedBy = [...crew.working, ...crew.review, ...crew.finished]; // everyone who took it on, whatever stage they are at
   const days = c.due_date ? daysLeft(c.due_date) : null;
 
   const run = async (action: () => Promise<unknown>, fallback: string) => {
@@ -61,11 +62,7 @@ export default function ChallengeDetails({ challenge: c, crew, onChanged, onClos
           <dl className="facts">
             <Fact label="Points">{c.points.toLocaleString()}{bonusFor(c.priority) > 0 && ` + ${bonusFor(c.priority)} urgent bonus`}</Fact>
             <Fact label="Due">{c.due_date ? `${shortDate(c.due_date)}${isOpen && days !== null && days > 1 ? `, ${days} days left` : ''}` : dueText(null)}</Fact>
-            {(crew.working.length > 0 || (!crew.review.length && !crew.finished.length)) && (
-              <Fact label="Working on it">{crew.working.length ? <Entries entries={crew.working} /> : isOpen ? 'Nobody yet' : 'Nobody'}</Fact>
-            )}
-            {crew.review.length > 0 && <Fact label="To review"><Entries entries={crew.review} /></Fact>}
-            {crew.finished.length > 0 && <Fact label="Finished"><Entries entries={crew.finished} note={i => ordinal(i + 1)} /></Fact>}
+            <Fact label="Picked by">{pickedBy.length ? <Entries entries={pickedBy} /> : isOpen ? 'Nobody yet' : 'Nobody'}</Fact>
             <Fact label="Open to employees">
               <Switch
                 checked={isOpen} label="Open to employees" disabled={busy}
