@@ -7,74 +7,134 @@ import { useAppContext } from '../../context/AppContext';
 import { crewOf, crewSize } from '../../lib/crew';
 import { apiError, bonusFor, plural, pointsFor, SHARES, timeAgo } from '../../lib/format';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
-import { Avatar, Choices, Empty, Loading, Meta, Notice } from '../../components/kit';
-import { Coins } from '../../components/pixel';
+import ChallengeIcon from '../../components/ChallengeIcon';
+import { Empty, hue, Loading, Notice, UrgentTag } from '../../components/kit';
+import { CHEST, CHEST_OPEN, Coins, EXPLORERS, Soil, SpinCoin, Sprite, WINNERS } from '../../components/pixel';
 
 type Decision = 'approved' | 'rejected';
 
-const SHARE_OPTIONS = SHARES.map(n => ({ key: String(n), label: `${n}%` }));
+const CHEER_MS = 1600; // how long the result shows before the card leaves the list
 
-/** `attempts`: how many people or teams took the challenge on. Alone gets full points; otherwise the admin picks a share. `bonus`: added on top for an urgent challenge. */
-function ReviewCard({ submission: s, attempts, bonus, onDone }: { submission: Submission; attempts: number; bonus: number; onDone: () => void }) {
+/** Acceptance criteria, as a list when every line is written as "- something". */
+function Criteria({ text }: { text: string }) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  return (
+    <details className="criteria" open>
+      <summary>What it must do</summary>
+      {lines.every(l => /^[-*•]\s/.test(l))
+        ? <ul>{lines.map((l, i) => <li key={i}>{l.replace(/^[-*•]\s+/, '')}</li>)}</ul>
+        : <p className="prose">{text}</p>}
+    </details>
+  );
+}
+
+/** `attempts`: how many people or teams took the challenge on. Alone gets full points; otherwise the admin picks a share. */
+function ReviewCard({ submission: s, challenge, attempts, onDone }: { submission: Submission; challenge?: Challenge; attempts: number; onDone: () => void }) {
   const shared = attempts > 1;
   const points = s.challenge?.points ?? 0;
+  const bonus = bonusFor(challenge?.priority ?? 'normal'); // added on top for an urgent challenge
   const [picked, setPicked] = useState<number | null>(null);
   const share = shared ? picked : 100;
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState<Decision | null>(null);
+  const [done, setDone] = useState<Decision | null>(null);
   const [error, setError] = useState('');
-  const isLink = /^https?:\/\/\S+$/i.test(s.content.trim());
+  const content = s.content.trim();
+  const isLink = /^https?:\/\/\S+$/i.test(content);
+  const name = s.user?.name ?? 'Unknown';
+  const teamSize = s.team_member_ids?.length ?? 1;
+  const award = (percent: number) => pointsFor(points, percent) + bonus;
+  const won = done === 'approved';
 
   const review = async (decision: Decision) => {
-    if (decision === 'approved' && share === null) { setError('Choose 100%, 75% or 50% before you approve.'); return; }
+    if (decision === 'approved' && share === null) { setError('Choose a reward before you approve.'); return; }
     setError('');
     setBusy(decision);
-    try { await reviewSubmission(s.id, decision, feedback, decision === 'approved' ? share! : undefined); onDone(); }
-    catch (e) { setError(apiError(e, 'Could not save the review. Try again.')); setBusy(null); }
+    try { await reviewSubmission(s.id, decision, feedback, decision === 'approved' ? share! : undefined); }
+    catch (e) { setError(apiError(e, 'Could not save the review. Try again.')); setBusy(null); return; }
+    setDone(decision);
+    setTimeout(onDone, CHEER_MS);
   };
 
   return (
-    <article className="panel review">
-      <div>
-        <h2>{s.challenge?.title ?? 'Deleted challenge'}</h2>
-        <div className="who">
-          <Avatar name={s.user?.name} />
-          <div>
-            <b>{s.user?.name ?? 'Unknown'}</b>
-            <Meta items={[s.user?.team, timeAgo(s.created_at)]} />
-          </div>
+    <article className="panel review" aria-label={`${s.challenge?.title ?? 'Deleted challenge'}, by ${name}`}>
+      <div className={`review__scene${won ? ' is-won' : ''}`}>
+        <div className="review__plate">
+          <b>{name}</b>
+          {s.user?.team && <small>{s.user.team}</small>}
+          <small>{timeAgo(s.created_at)}</small>
+          {teamSize > 1 && <small>Team of {teamSize}</small>}
         </div>
-        {isLink ? (
-          <a className="link url" href={s.content.trim()} target="_blank" rel="noopener noreferrer">
-            <ExternalLink aria-hidden /><span>{s.content.trim()}<span className="sr-only"> (opens in a new tab)</span></span>
-          </a>
-        ) : <p className="prose">{s.content}</p>}
-        <div style={{ marginTop: 16 }}>
-          <Meta items={[
-            SUBMISSION_FORMATS.find(f => f.key === s.submission_type)?.label ?? 'Text',
-            points > 0 && <>Worth {shared && 'up to '}<Coins value={points} />{bonus > 0 && ` + ${bonus} urgent bonus`}</>,
-          ]} />
+        <div className="review__hero" aria-hidden>
+          {won && <span className="review__coin"><SpinCoin scale={2} /></span>}
+          <Sprite art={(won ? WINNERS : EXPLORERS)[hue(name)]} scale={5} />
         </div>
+        <div className="review__floor"><Soil /></div>
       </div>
-      <div>
-        {shared && (
-          <div className="field">
-            <span className="field__label">Points to give</span>
-            <Choices label="Points to give" options={SHARE_OPTIONS} selected={picked === null ? [] : [String(picked)]} onToggle={key => { setPicked(Number(key)); setError(''); }} />
-            <span className="field__hint">
-              {picked === null ? `${plural(attempts, 'person or team', 'people or teams')} took this on.` : `Gives ${pointsFor(points, picked).toLocaleString()} of ${points.toLocaleString()} points${bonus > 0 ? `, plus the ${bonus} urgent bonus: ${(pointsFor(points, picked) + bonus).toLocaleString()} in total` : ''}.`}
-            </span>
+
+      <div className="review__work">
+        <div className="review__quest">
+          {challenge && <ChallengeIcon challenge={challenge} />}
+          <div>
+            <h2>{s.challenge?.title ?? 'Deleted challenge'}</h2>
+            <p>{s.challenge?.category}{bonus > 0 && <> <UrgentTag /></>}</p>
           </div>
-        )}
-        <label className="field" style={{ flex: 1 }}>
-          <span className="field__label">Feedback<span> (optional)</span></span>
-          <textarea className="input" value={feedback} onChange={e => setFeedback(e.target.value)} />
-        </label>
-        {error && <Notice>{error}</Notice>}
-        <div className="btn-row">
-          <button className="btn btn--primary" disabled={!!busy} onClick={() => review('approved')}>{busy === 'approved' ? 'Approving…' : 'Approve'}</button>
-          <button className="btn btn--secondary" disabled={!!busy} onClick={() => review('rejected')}>{busy === 'rejected' ? 'Sending…' : 'Ask for revision'}</button>
         </div>
+
+        <div className="loot">
+          <Sprite art={won ? CHEST_OPEN : CHEST} scale={3} className="loot__chest" />
+          <div>
+            <b>{SUBMISSION_FORMATS.find(f => f.key === s.submission_type)?.label ?? 'Text'}</b>
+            {isLink && <span className="loot__url" title={content}>{content.replace(/^https?:\/\/(www\.)?/i, '')}</span>}
+          </div>
+          {isLink && (
+            <a className="btn btn--sm btn--secondary" href={content} target="_blank" rel="noopener noreferrer">
+              <ExternalLink aria-hidden />Open work<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
+          {!isLink && <p className="prose">{s.content}</p>}
+        </div>
+
+        <Criteria text={challenge?.acceptance_criteria ?? ''} />
+      </div>
+
+      <div className="review__decide">
+        {done ? (
+          <div className="review__result" role="status">
+            {won ? <><b>Approved!</b><Coins value={award(share!)} sign="+" scale={2} /><p>{teamSize > 1 ? `Split between the ${teamSize} people on the team.` : `Added to ${name}’s total.`}</p></>
+              : <><b>Sent back</b><p>{name} can revise the work and send it again.</p></>}
+          </div>
+        ) : (
+          <>
+            <div className="field">
+              <span className="field__label">Reward</span>
+              {shared ? (
+                <div className="rewards" role="group" aria-label="Reward">
+                  {SHARES.map(n => (
+                    <button key={n} type="button" className="reward" aria-pressed={picked === n} onClick={() => { setPicked(n); setError(''); }}>
+                      <span>{n}%</span><Coins value={award(n)} />
+                    </button>
+                  ))}
+                </div>
+              ) : <div className="reward reward--only"><span>Full points</span><Coins value={award(100)} scale={2} /></div>}
+              <span className="field__hint">
+                {shared ? `${plural(attempts, 'person or team', 'people or teams')} took this on.` : 'Nobody else took this on.'}
+                {bonus > 0 && ` Includes the ${bonus} urgent bonus.`}
+                {teamSize > 1 && ` Split between ${teamSize} people.`}
+              </span>
+            </div>
+            <label className="field review__feedback">
+              <span className="field__label">Feedback<span> (optional)</span></span>
+              <textarea className="input" value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="What went well, or what to change" />
+            </label>
+            {error && <Notice>{error}</Notice>}
+            <div className="review__buttons">
+              <button className="btn btn--primary" disabled={!!busy} onClick={() => review('approved')}>{busy === 'approved' ? 'Approving…' : 'Approve'}</button>
+              <button className="btn btn--secondary" disabled={!!busy} onClick={() => review('rejected')}>{busy === 'rejected' ? 'Sending…' : 'Ask for revision'}</button>
+            </div>
+          </>
+        )}
       </div>
     </article>
   );
@@ -101,9 +161,8 @@ export default function SubmissionReview() {
   }
 
   const pending = data.submissions.filter(s => s.status === 'pending');
-  const attempts = new Map(data.challenges.map(c => [c.id, crewSize(crewOf(c, data.submissions))]));
-
-  const bonuses = new Map(data.challenges.map(c => [c.id, bonusFor(c.priority)]));
+  const quests = new Map(data.challenges.map(c => [c.id, { challenge: c, attempts: crewSize(crewOf(c, data.submissions)) }]));
+  const oldest = pending.map(s => s.created_at).sort()[0];
 
   if (pending.length === 0) {
     return (
@@ -116,12 +175,16 @@ export default function SubmissionReview() {
   return (
     <div className="stack">
       {loadError && <Notice>Could not refresh the list. Reload the page to see the latest.</Notice>}
+      <p className="queue">
+        <Sprite art={CHEST} scale={2} />
+        <span><b>{plural(pending.length, 'submission')} to review.</b> {pending.length > 1 && `Oldest: ${timeAgo(oldest)}.`}</span>
+      </p>
       {pending.map(s => (
         <ReviewCard
           key={s.id}
           submission={s}
-          attempts={attempts.get(s.challenge_id) ?? 1}
-          bonus={bonuses.get(s.challenge_id) ?? 0}
+          challenge={quests.get(s.challenge_id)?.challenge}
+          attempts={quests.get(s.challenge_id)?.attempts ?? 1}
           onDone={() => {
             // Off the list at once; the reload brings its real state
             setData(prev => ({ ...prev!, submissions: prev!.submissions.map(x => x.id === s.id ? { ...x, status: 'approved' } : x) }));
