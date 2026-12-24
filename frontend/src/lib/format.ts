@@ -63,6 +63,9 @@ export function myShare(s?: { points_awarded?: number | null; team_member_ids?: 
   return Math.floor(s.points_awarded / size) + (s.points_awarded % size);
 }
 
+/** The longest description the server accepts (backend/src/routes/challenges.ts). */
+export const MAX_DESCRIPTION = 5000;
+
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 export const apiError = (e: unknown, fallback: string) =>

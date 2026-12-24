@@ -1,6 +1,8 @@
 // Sample input files on a challenge. The API checks the same rules (backend/src/routes/samples.ts).
 
 export const SAMPLE_ACCEPT = '.png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.md,.json';
+/** Characters of pasted sample text; the same limit as backend/src/routes/challenges.ts. */
+export const MAX_SAMPLE_TEXT = 20000;
 export const MAX_SAMPLE_FILES = 10;
 const MAX_MB = 10;
 

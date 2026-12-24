@@ -3,9 +3,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createChallenge, getChallenge, getChallenges, updateChallenge } from '../../api/client';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
 import { missingFields } from '../../lib/draft';
-import { apiError, pointChoices, URGENT_BONUS } from '../../lib/format';
+import { apiError, MAX_DESCRIPTION, pointChoices, URGENT_BONUS } from '../../lib/format';
 import type { Challenge, SampleFile } from '../../types';
 import ChallengePreview from '../../components/ChallengePreview';
+import BigField from '../../components/admin/BigField';
 import SampleInputs, { useSampleFiles } from '../../components/admin/SampleInputs';
 import DraftList from '../../components/admin/DraftList';
 import { Choices, Empty, Loading, Notice, Tabs } from '../../components/kit';
@@ -179,6 +180,12 @@ export default function CreateChallenge() {
     value: form[key],
     onChange: (e: { target: { value: string } }) => setForm(f => ({ ...f, [key]: e.target.value })),
   });
+
+  // The long fields, which open in a large window
+  const bindText = (key: 'description' | 'acceptance_criteria' | 'output_format' | 'notes') => ({
+    value: form[key],
+    onChange: (value: string) => setForm(f => ({ ...f, [key]: value })),
+  });
   const optional = <span> (optional)</span>;
 
   // Not a <form>: Enter in a field would publish, and publishing notifies everyone
@@ -191,22 +198,10 @@ export default function CreateChallenge() {
             <span className="field__label">Title</span>
             <input {...bind('title')} placeholder="Reduce inference latency by 40%" />
           </label>
-          <label className="field">
-            <span className="field__label">Description</span>
-            <textarea {...bind('description')} rows={5} placeholder="The problem, and anything people need to work within" />
-          </label>
-          <label className="field">
-            <span className="field__label">Acceptance criteria</span>
-            <textarea {...bind('acceptance_criteria')} rows={5} placeholder="What a submission must do to be approved, one per line" />
-          </label>
-          <label className="field">
-            <span className="field__label">Output format</span>
-            <textarea {...bind('output_format')} rows={3} placeholder="What to hand in, such as a repo with a README" />
-          </label>
-          <label className="field">
-            <span className="field__label">Notes{optional}</span>
-            <textarea {...bind('notes')} rows={3} placeholder="Hints, links or background" />
-          </label>
+          <BigField label="Description" {...bindText('description')} rows={5} placeholder="The problem, and anything people need to work within" max={MAX_DESCRIPTION} />
+          <BigField label="Acceptance criteria" {...bindText('acceptance_criteria')} rows={5} placeholder="What a submission must do to be approved, one per line" />
+          <BigField label="Output format" {...bindText('output_format')} rows={3} placeholder="What to hand in, such as a repo with a README" />
+          <BigField label="Notes" optional {...bindText('notes')} rows={3} placeholder="Hints, links or background" />
           <SampleInputs text={form.sample_text} onText={sample_text => setForm(f => ({ ...f, sample_text }))} samples={samples} />
         </div>
 
