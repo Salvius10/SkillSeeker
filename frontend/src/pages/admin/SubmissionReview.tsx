@@ -15,16 +15,21 @@ type Decision = 'approved' | 'rejected';
 
 const CHEER_MS = 1600; // how long the result shows before the card leaves the list
 
-/** Acceptance criteria, as a list when every line is written as "- something". */
-function Criteria({ text }: { text: string }) {
-  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-  if (!lines.length) return null;
+/** One of the quest's own fields, to check the work against. Lines written as "- something" become a list. */
+function Brief({ title, text }: { title: string; text?: string }) {
+  const blocks: (string | string[])[] = []; // a paragraph, or the items of a list
+  for (const line of (text ?? '').split('\n').map(l => l.trim()).filter(Boolean)) {
+    const item = /^[-*•]\s+(.*)/.exec(line)?.[1];
+    const last = blocks[blocks.length - 1];
+    if (!item) blocks.push(line);
+    else if (Array.isArray(last)) last.push(item);
+    else blocks.push([item]);
+  }
+  if (!blocks.length) return null;
   return (
-    <details className="criteria" open>
-      <summary>What it must do</summary>
-      {lines.every(l => /^[-*•]\s/.test(l))
-        ? <ul>{lines.map((l, i) => <li key={i}>{l.replace(/^[-*•]\s+/, '')}</li>)}</ul>
-        : <p className="prose">{text}</p>}
+    <details className="brief" open>
+      <summary>{title}</summary>
+      {blocks.map((b, i) => Array.isArray(b) ? <ul key={i}>{b.map((item, j) => <li key={j}>{item}</li>)}</ul> : <p key={i}>{b}</p>)}
     </details>
   );
 }
@@ -82,7 +87,8 @@ function ReviewCard({ submission: s, challenge, attempts, onDone }: { submission
           {!isLink && <p className="prose">{s.content}</p>}
         </div>
 
-        <Criteria text={challenge?.acceptance_criteria ?? ''} />
+        <Brief title="Acceptance criteria" text={challenge?.acceptance_criteria} />
+        <Brief title="Output format" text={challenge?.output_format} />
       </div>
 
       <div className="review__decide">
