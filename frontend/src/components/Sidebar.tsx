@@ -46,7 +46,7 @@ export default function Sidebar({ open, pendingReviewCount, onNavigate }: Props)
       ]
     : [
         { to: '/challenges', icon: Challenges, label: 'All Quests' },
-        { to: '/my-challenges', icon: Bookmark, label: 'My Challenges' },
+        { to: '/my-challenges', icon: Bookmark, label: 'My Quest' },
         { to: '/my-team', icon: Users, label: 'My Team' },
         { to: '/news', icon: News, label: 'News Feed' },
         { to: '/leaderboard', icon: Trophy, label: 'Leaderboard' },
