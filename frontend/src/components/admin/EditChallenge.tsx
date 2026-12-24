@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { updateChallenge } from '../../api/client';
 import type { Challenge } from '../../types';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
-import { apiError, pointChoices, URGENT_BONUS } from '../../lib/format';
+import { apiError, MAX_DESCRIPTION, pointChoices, URGENT_BONUS } from '../../lib/format';
 import { Choices, Notice } from '../kit';
+import BigField from './BigField';
 import SampleInputs, { useSampleFiles } from './SampleInputs';
 
 const MAX_POINTS = 10000;
@@ -45,6 +46,12 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
     className: 'input',
     value: form[key],
     onChange: (e: { target: { value: string } }) => setForm(f => ({ ...f, [key]: e.target.value })),
+  });
+
+  // The long fields, which open in a large window
+  const bindText = (key: 'description' | 'acceptance_criteria' | 'output_format') => ({
+    value: form[key],
+    onChange: (value: string) => setForm(f => ({ ...f, [key]: value })),
   });
 
   const save = async (e: FormEvent) => {
@@ -94,9 +101,9 @@ export default function EditChallenge({ challenge: c, onSaved, onCancel }: { cha
         </div>
         {form.priority === 'urgent' && <p className="field__hint">Urgent adds {URGENT_BONUS} points on top of the points above.</p>}
         {Number(form.points) !== c.points && <p className="field__hint">New points apply to submissions approved from now on. Points already awarded don’t change.</p>}
-        <label className="field"><span className="field__label">Description</span><textarea {...bind('description')} /></label>
-        <label className="field"><span className="field__label">Acceptance criteria</span><textarea {...bind('acceptance_criteria')} /></label>
-        <label className="field"><span className="field__label">Output format</span><textarea {...bind('output_format')} rows={2} /></label>
+        <BigField label="Description" {...bindText('description')} rows={5} max={MAX_DESCRIPTION} />
+        <BigField label="Acceptance criteria" {...bindText('acceptance_criteria')} rows={4} />
+        <BigField label="Output format" {...bindText('output_format')} rows={3} />
         <div className="field">
           <span className="field__label">Employees can submit as</span>
           <Choices

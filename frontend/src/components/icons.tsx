@@ -17,6 +17,7 @@ import { ColorsSwatch } from 'pixelarticons/react/ColorsSwatch.js';
 import { Comment } from 'pixelarticons/react/Comment.js';
 import { Copy as CopySvg } from 'pixelarticons/react/Copy.js';
 import { Database as DatabaseSvg } from 'pixelarticons/react/Database.js';
+import { Expand as ExpandSvg } from 'pixelarticons/react/Expand.js';
 import { ExternalLink as ExternalLinkSvg } from 'pixelarticons/react/ExternalLink.js';
 import { FileText as FileTextSvg } from 'pixelarticons/react/FileText.js';
 import { Flag as FlagSvg } from 'pixelarticons/react/Flag.js';
@@ -77,6 +78,7 @@ export const Expand = px(sidebar('M15 11h2v2h-2zM13 9h2v2h-2zM13 13h2v2h-2z'));
 
 // Actions and states
 export const X = px(Close);
+export const Enlarge = px(ExpandSvg);
 export const Check = px(CheckSvg);
 export const Copy = px(CopySvg);
 export const Search = px(SearchSvg);

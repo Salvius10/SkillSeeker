@@ -1,8 +1,9 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { FileText, ImageIcon, Upload, X } from '../icons';
+import BigField from './BigField';
 import { deleteSample, uploadSample } from '../../api/client';
 import type { SampleFile } from '../../types';
-import { fileProblem, fileSize, isImage, MAX_SAMPLE_FILES, SAMPLE_ACCEPT } from '../../lib/samples';
+import { fileProblem, fileSize, isImage, MAX_SAMPLE_FILES, MAX_SAMPLE_TEXT, SAMPLE_ACCEPT } from '../../lib/samples';
 
 /**
  * Sample files while a challenge is being edited. Nothing reaches the server until `sync`,
@@ -67,9 +68,8 @@ export default function SampleInputs({ text, onText, samples }: { text: string; 
 
   return (
     <div className="field">
-      <span className="field__label" id="sample-label">Sample inputs<span> (optional)</span></span>
-      <textarea
-        className="input" rows={4} aria-labelledby="sample-label" value={text} onChange={e => onText(e.target.value)}
+      <BigField
+        label="Sample inputs" optional rows={4} value={text} onChange={onText} max={MAX_SAMPLE_TEXT}
         placeholder="Paste a sample input, such as a record, a prompt or a log excerpt"
       />
 
