@@ -87,7 +87,7 @@ p { text-wrap: pretty; }
 ::selection { background: var(--gold); color: var(--ink); }
 
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-:is(.sidebar, .topbar, .standing) :focus-visible { outline-color: var(--gold); }
+:is(.sidebar, .topbar, .standing, .join) :focus-visible { outline-color: var(--gold); }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
@@ -656,6 +656,14 @@ select.input {
 .draft__title:hover { color: var(--link); text-decoration: underline; }
 .draft .btn-row { flex-shrink: 0; }
 
+/* For someone with no points yet: one slim line beside the leaderboard's tabs */
+.join {
+  display: flex; align-items: center; gap: 8px 16px; margin-left: auto; padding: 5px 8px 5px 16px; font-size: 16px; line-height: 1.3; color: var(--hud-text);
+  border: 3px solid var(--ink); border-image: var(--frame) 1 / 3px stretch; background: var(--hud); background-clip: padding-box; box-shadow: 4px 4px 0 var(--cast);
+}
+.join b { color: var(--gold); }
+.join .btn { flex: none; }
+
 /* The leaderboard's top three, standing on brick steps. The steps differ in height; first place is in the middle. */
 .podium { margin-bottom: 28px; }
 .podium ol { display: flex; justify-content: center; align-items: flex-end; gap: 12px; padding: 0 24px; }
@@ -931,6 +939,7 @@ select.input {
   .standing__crown { display: none; }
   .standing .btn { width: 100%; }
 
+  .join { flex: 1 1 100%; justify-content: space-between; padding-left: 12px; }
   .podium ol { gap: 4px; padding: 0; }
   .podium__explorer { width: auto; height: 57px; } /* 3px pixels */
   .podium__coin { display: none; }

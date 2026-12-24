@@ -83,18 +83,15 @@ export default function Leaderboard() {
         </section>
       )}
 
-      {offBoard && (
-        <section className="standing">
-          <div>
-            <h2>{period === 'month' ? 'No points for you this month yet' : 'You’re not on the board yet'}</h2>
-            <p>Get a submission approved to earn points and join.</p>
-          </div>
-          <Link to="/challenges" className="btn btn--light">Browse challenges</Link>
-        </section>
-      )}
-
       <div className="toolbar">
         <Tabs label="Period" value={period} onChange={setPeriod} options={[{ value: 'all', label: 'All time' }, { value: 'month', label: 'This month' }]} />
+        {/* Beside the tabs, not above them, so the podium stays in view */}
+        {offBoard && (
+          <p className="join">
+            <span><b>{period === 'month' ? 'No points this month yet.' : 'You’re not on the board yet.'}</b> <span className="hide-sm">Get a submission approved to join.</span></span>
+            <Link to="/challenges" className="btn btn--sm btn--light">Browse challenges</Link>
+          </p>
+        )}
       </div>
 
       {loadError ? (
