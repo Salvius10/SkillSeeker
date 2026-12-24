@@ -1,0 +1,63 @@
+{
+  "document": "Sample Travel Policy",
+  "sections": [
+    {
+      "heading": "1. Claims",
+      "page": 1,
+      "children": [
+        {
+          "heading": "1.1 Time limit",
+          "page": 1,
+          "blocks": [
+            {
+              "type": "paragraph",
+              "path": "1. Claims > 1.1 Time limit",
+              "page": 1,
+              "text": "Claims must be sent within 30 days of travel."
+            }
+          ]
+        },
+        {
+          "heading": "1.2 Documents needed",
+          "page": 1,
+          "blocks": [
+            {
+              "type": "list",
+              "path": "1. Claims > 1.2 Documents needed",
+              "page": 1,
+              "items": [
+                "Boarding pass",
+                "Hotel bill"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "2. Limits",
+      "page": 1,
+      "blocks": [
+        {
+          "type": "table",
+          "path": "2. Limits",
+          "page": 1,
+          "columns": [
+            "Item",
+            "Limit per day"
+          ],
+          "rows": [
+            [
+              "Meals",
+              "₹1,500"
+            ],
+            [
+              "Local travel",
+              "₹1,000"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

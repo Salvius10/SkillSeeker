@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { getChallenges, getSubmissions } from '../../api/client';
 import { useAppContext } from '../../context/AppContext';
 import type { Challenge, Submission } from '../../types';
-import { crewOf, type Crew } from '../../lib/crew';
+import { crewOf, pickedBy, type Crew } from '../../lib/crew';
 import { dueText } from '../../lib/format';
 import ChallengeDetails from '../../components/admin/ChallengeDetails';
 import ChallengeIcon from '../../components/ChallengeIcon';
@@ -89,7 +89,7 @@ export default function AllChallenges() {
                   <motion.b layoutId={morph(c.id).title} layout="position" transition={SPRING}>{c.title}{isUrgent(c) && <UrgentTag />}</motion.b>
                   <RowNote challenge={c} crew={crew(c)} />
                 </span>
-                <AvatarGroup max={3} people={[...crew(c).review, ...crew(c).working].flatMap(e => e.people)} />
+                <AvatarGroup max={3} people={pickedBy(crew(c)).flatMap(e => e.people)} />
                 <span className="crow__points"><Coins value={c.points} /></span>
               </button>
             </motion.li>

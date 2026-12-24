@@ -1,0 +1,20 @@
+{
+  "bots": [
+    {
+      "name": "sample-support-bot",
+      "adapter": "http",
+      "version": "1.4"
+    },
+    {
+      "name": "sample-sales-bot",
+      "adapter": "websocket",
+      "version": "0.9"
+    }
+  ],
+  "checks": [
+    "accuracy",
+    "compliance",
+    "latency",
+    "cost"
+  ]
+}
