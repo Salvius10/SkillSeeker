@@ -3,11 +3,48 @@ import { Link } from 'react-router-dom';
 import { getLeaderboard } from '../api/client';
 import type { LeaderboardEntry } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { ordinal } from '../lib/format';
-import { Avatar, Empty, Loading, Tabs } from '../components/kit';
-import { Coins, CROWNS, Sprite } from '../components/pixel';
+import { ordinal, plural } from '../lib/format';
+import { Avatar, Empty, hue, Loading, Tabs } from '../components/kit';
+import { Coins, CROWNS, EXPLORERS, Soil, SpinCoin, Sprite, WINNERS, YOUR_SHIRT } from '../components/pixel';
 
 type Period = 'all' | 'month';
+
+/** The nearest person above with more points: the one to catch. */
+const nextAbove = (entries: LeaderboardEntry[], i: number) => entries.slice(0, i).reverse().find(e => e.points > entries[i].points);
+
+/** The first three, as explorers on brick steps. The list runs 1, 2, 3; the CSS puts first place in the middle. */
+function Podium({ entries, meId }: { entries: LeaderboardEntry[]; meId?: string }) {
+  return (
+    <div className="podium">
+      <ol>
+        {entries.map((e, i) => {
+          const isMe = e.user_id === meId;
+          const won = e.rank === 1;
+          return (
+            <li key={e.user_id} className={`podium__spot podium__spot--${i + 1}`}>
+              <div className="podium__hero" aria-hidden>
+                {won && <><span className="podium__coin"><SpinCoin /></span><span className="podium__coin"><SpinCoin /></span></>}
+                <Sprite art={CROWNS[e.rank - 1]} scale={3} className="podium__crown" />
+                <Sprite art={(won ? WINNERS : EXPLORERS)[isMe ? YOUR_SHIRT : hue(e.name)]} scale={5} className="podium__explorer" />
+              </div>
+              <div className="podium__step">
+                <Soil />
+                <span className={`podium__place podium__place--${e.rank}`}><span className="sr-only">Place </span>{e.rank}</span>
+                <div className="podium__card">
+                  <b>{e.name}{isMe && <> <span className="you-tag">You</span></>}</b>
+                  <small>{e.team}</small>
+                  <Coins value={e.points} />
+                  <small>{plural(e.challenge_count, 'quest')}<span className="hide-sm"> completed</span></small>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="podium__floor"><Soil /></div>
+    </div>
+  );
+}
 
 export default function Leaderboard() {
   const { user } = useAuth();
@@ -27,10 +64,9 @@ export default function Leaderboard() {
   }, [period, attempt]);
 
   const when = period === 'month' ? ' this month' : '';
-  const top = entries?.[0]?.points ?? 0;
   const myIndex = entries?.findIndex(e => e.user_id === user?.id) ?? -1;
   const me = entries?.[myIndex];
-  const ahead = me && entries!.slice(0, myIndex).reverse().find(e => e.points > me.points);
+  const ahead = me && nextAbove(entries!, myIndex);
   const joint = me && entries!.filter(e => e.rank === me.rank).length > 1;
   const offBoard = entries && !me && user?.role === 'employee'; // nobody with 0 points is listed
 
@@ -68,20 +104,23 @@ export default function Leaderboard() {
       ) : entries.length === 0 ? (
         <Empty title={period === 'month' ? 'No points this month yet' : 'No points yet'}>Names appear here once a submission is approved.</Empty>
       ) : (
-        <div className="panel">
+        <>
+        <Podium key={period} entries={entries.slice(0, 3)} meId={user?.id} />
+        {entries.length > 3 && <div className="panel">
           <table className="table board">
             <thead>
               <tr>
                 <th scope="col">Place</th>
                 <th scope="col">Name</th>
-                <th className="track hide-sm" aria-hidden />
+                <th scope="col" className="track hide-sm">Next to catch</th>
                 <th scope="col" className="num hide-sm">Completed</th>
                 <th scope="col" className="num">Points</th>
               </tr>
             </thead>
             <tbody>
-              {entries.map((e, i) => {
+              {entries.slice(3).map((e, i) => {
                 const isMe = e.user_id === user?.id;
+                const target = nextAbove(entries, i + 3);
                 return (
                   // The first rows come in one after another, like a high-score table
                   <tr key={e.user_id} className={`${isMe ? 'is-me ' : ''}${e.rank <= 3 ? 'is-top' : ''}`} style={{ '--i': Math.min(i, 12) } as CSSProperties}>
@@ -92,7 +131,12 @@ export default function Leaderboard() {
                         <div><b>{e.name}{isMe && <> <span className="you-tag">You</span></>}</b><small>{e.team}</small></div>
                       </div>
                     </td>
-                    <td className="track hide-sm" aria-hidden><span className="bar__track"><span style={{ width: `${top ? (e.points / top) * 100 : 0}%` }} /></span></td>
+                    <td className="track hide-sm">
+                      {target && <>
+                        <span className="bar__track" aria-hidden><span style={{ width: `${(e.points / target.points) * 100}%` }} /></span>
+                        <small>{(target.points - e.points).toLocaleString()} more to catch {target.name}</small>
+                      </>}
+                    </td>
                     <td className="num hide-sm">{e.challenge_count}</td>
                     <td className="num strong"><Coins value={e.points} /></td>
                   </tr>
@@ -100,7 +144,8 @@ export default function Leaderboard() {
               })}
             </tbody>
           </table>
-        </div>
+        </div>}
+        </>
       )}
     </>
   );

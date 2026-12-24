@@ -182,6 +182,59 @@ export const CROWNS = [
   draw(CROWN_ROWS, { K: C.ink, Y: C.bronze, O: C.bronzeLo, R: C.red, B: C.sky }),
 ] as const;
 
+// ── Explorers, who stand on the leaderboard's podium ─────
+
+const EXPLORER = [
+  '....KKKKKK....',
+  '...KhBBBBBK...',
+  '...KTTTTTTK...',
+  '.KKhBBBBBBBKK.',
+  'KhBBBBBBBBBBBK',
+  '.KKFFFFFFFFKK.',
+  '..KFFKFFKFFK..',
+  '..KFFKFFKFFK..',
+  '..KFFFFFFFfK..',
+  '...KfFFFFfK...',
+  '..KTTTTTTTTK..',
+  '.KTTTTTTTTTTK.',
+  '.KFKTTTTTTKFK.',
+  '.KKKDDYYDDKKK.',
+  '..KPPPPPPPPK..',
+  '..KPPKKKKPPK..',
+  '..KPPK..KPPK..',
+  '.KDDDK..KDDDK.',
+  '.KKKKK..KKKKK.',
+];
+/** The same explorer with both arms up. */
+const EXPLORER_WON = [
+  '......KKKKKK......',
+  '.KKK.KhBBBBBK.KKK.',
+  '.KFK.KTTTTTTK.KFK.',
+  '.KFKKhBBBBBBBKKFK.',
+  '.KTKhBBBBBBBBBKTK.',
+  '.KTKKFFFFFFFFKKTK.',
+  '.KTKKFFKFFKFFKKTK.',
+  '.KTTKFFKFFKFFKTTK.',
+  '..KTKFFFFFFFfKTK..',
+  '..KTTKfFFFFfKTTK..',
+  '...KTTTTTTTTTTK...',
+  '....KTTTTTTTTK....',
+  '....KTTTTTTTTK....',
+  '....KDDDYYDDDK....',
+  '....KPPPPPPPPK....',
+  '....KPPKKKKPPK....',
+  '....KPPK..KPPK....',
+  '...KDDDK..KDDDK...',
+  '...KKKKK..KKKKK...',
+];
+/** Shirts match the avatars' colours (.avatar--c0 to c5 in index.css); the last one, gold, is you. */
+const SHIRTS = ['#2f4fc4', '#b8282a', '#23803a', '#b35a00', '#1b7f86', '#b0306a', C.gold];
+export const YOUR_SHIRT = SHIRTS.length - 1;
+const dress = (rows: readonly string[]) => SHIRTS.map(T =>
+  draw(rows, { K: C.ink, h: C.woodHi, B: C.wood, D: C.woodLo, F: '#f3c08c', f: '#d9965c', T, Y: C.gold, P: '#4a5a8c' }));
+export const EXPLORERS = dress(EXPLORER);
+export const WINNERS = dress(EXPLORER_WON);
+
 // ── The world: clouds, hills, a bush, a pipe and the ground ──
 
 const NEAR = { K: C.ink, F: C.cloud, H: C.cloud, S: C.cloudLo };
@@ -212,12 +265,14 @@ const PIPE = draw([
   ...Array.from({ length: 12 }, () => '.KHLLFFFFFFFDFDDK.'),
 ], { K: C.ink, H: C.greenHi, L: '#7fdc7a', F: C.green, D: C.greenLo });
 
-const GROUND = draw([
+const GRASS_ROWS = [
   'KKKKKKKKKKKKKKKK',
   'LLLLLLLLLLLLLLLL',
   'GGGLGGGGGGGLGGGG',
   'GGGGGGGGGGGGGGGG',
   'DGGDDGGGDGDDGGGD',
+];
+const BRICK_ROWS = [
   'MMMMMMMMMMMMMMMM',
   'HHHHHHHMHHHHHHHM',
   'HBBBBBBMHBBBBBBM',
@@ -230,8 +285,11 @@ const GROUND = draw([
   'BBBMHBBBBBBMHBBB',
   'BBBMHBBBBBBMHBBB',
   'SSSMHSSSSSSMHSSS',
-  'MMMMMMMMMMMMMMMM',
-], { K: C.ink, L: C.greenHi, G: C.green, D: C.greenLo, M: C.mortar, H: C.brickHi, B: C.brick, S: C.brickLo });
+];
+const SOIL_PAL = { K: C.ink, L: C.greenHi, G: C.green, D: C.greenLo, M: C.mortar, H: C.brickHi, B: C.brick, S: C.brickLo };
+const GROUND = draw([...GRASS_ROWS, ...BRICK_ROWS], SOIL_PAL);
+const GRASS = draw(GRASS_ROWS, SOIL_PAL);
+const BRICKS = draw(BRICK_ROWS, SOIL_PAL);
 
 // ── Components ───────────────────────────────────────────
 
@@ -300,23 +358,38 @@ export function World() {
 
 const S = 3; // the ground's pixels are 3px
 
+/** Art repeated to fill its box. */
+function Tiled({ art, className, height }: { art: Art; className?: string; height: number | string }) {
+  const id = `tile-${useId().replace(/[^\w-]/g, '')}`;
+  return (
+    <svg className={className} width="100%" height={height} shapeRendering="crispEdges" aria-hidden focusable="false">
+      <defs>
+        <pattern id={id} width={art.w} height={art.h} patternUnits="userSpaceOnUse" patternTransform={`scale(${S})`}>
+          {art.layers.map(([fill, d]) => <path key={fill} fill={fill} d={d} />)}
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
+  );
+}
+
+/** Grass on bricks, filling the box it is put in: a step of the podium, or the floor under it. */
+export const Soil = () => (
+  <span className="soil" aria-hidden>
+    <Tiled art={GRASS} height={GRASS.h * S} />
+    <Tiled art={BRICKS} height="100%" className="soil__bricks" />
+  </span>
+);
+
 /** The end of the level: hills, a bush and a pipe on grass and bricks. */
 export function Ground({ className = '' }: { className?: string }) {
-  const id = `ground-${useId().replace(/[^\w-]/g, '')}`;
   return (
     <div className={`ground ${className}`} aria-hidden>
       <Sprite art={HILL_BIG} scale={S} className="ground__thing" style={{ left: '3%' }} />
       <Sprite art={BUSH} scale={S} className="ground__thing" style={{ left: '27%' }} />
       <Sprite art={HILL_SMALL} scale={S} className="ground__thing" style={{ left: '55%' }} />
       <Sprite art={PIPE} scale={S} className="ground__thing ground__pipe" style={{ right: '7%' }} />
-      <svg className="ground__soil" width="100%" height={GROUND.h * S} shapeRendering="crispEdges" focusable="false">
-        <defs>
-          <pattern id={id} width={GROUND.w} height={GROUND.h} patternUnits="userSpaceOnUse" patternTransform={`scale(${S})`}>
-            {GROUND.layers.map(([fill, d]) => <path key={fill} fill={fill} d={d} />)}
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill={`url(#${id})`} />
-      </svg>
+      <Tiled art={GROUND} height={GROUND.h * S} className="ground__soil" />
     </div>
   );
 }
