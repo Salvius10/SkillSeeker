@@ -754,22 +754,13 @@ select.input {
 .queue svg { flex: none; }
 .queue b { color: var(--gold); }
 
-/* A submission: who sent it (a small scene), their work beside what it must do, and the decision */
-.review { display: grid; grid-template-columns: 216px minmax(0, 1fr) 344px; }
-.review__scene { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 340px; padding-top: 20px; background: var(--sky); border-right: 3px solid var(--ink); }
-.review__plate { width: calc(100% - 32px); padding: 10px 8px; text-align: center; line-height: 1.35; background: var(--paper); background-clip: padding-box; border: 3px solid var(--ink); border-image: var(--frame) 1 / 3px stretch; }
-.review__plate b { display: block; font-size: 18px; overflow-wrap: anywhere; }
-.review__plate small { display: block; font-size: 15px; color: var(--ink-3); }
-.review__hero { position: relative; margin-top: auto; padding-top: 20px; }
-.review__hero > svg { display: block; }
-.is-won .review__hero > svg { animation: hop 450ms steps(2) infinite; }
-.review__coin { position: absolute; top: -22px; left: calc(50% - 12px); }
-.review__floor { position: relative; align-self: stretch; height: 57px; border-top: 3px solid var(--ink); }
-
+/* A submission: the work and what it must do, beside the decision */
+.review { display: grid; grid-template-columns: minmax(0, 1fr) 344px; }
 .review__work { display: flex; flex-direction: column; gap: 18px; padding: 24px; }
 .review__quest { display: flex; align-items: center; gap: 14px; }
 .review__quest h2 { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
-.review__quest p { font-size: 15px; color: var(--ink-3); }
+.review__quest .meta { margin-top: 2px; }
+.review__quest .meta b { color: var(--ink); }
 .loot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; border: 3px solid var(--ink); background: var(--paper-2); box-shadow: inset 3px 3px 0 var(--paper-3); }
 .loot__chest { flex: none; }
 .loot > div { flex: 1 1 140px; min-width: 0; line-height: 1.4; }
@@ -923,10 +914,9 @@ button.reward:hover .coin__frames { animation: coin-turn 480ms steps(4); }
 @media (max-width: 1180px) {
   :root { --gutter: 24px; }
   .topbar h1 { font-size: 16px; }
-  .with-rail, .editor { grid-template-columns: minmax(0, 1fr); }
-  .review { grid-template-columns: 216px minmax(0, 1fr); }
+  .with-rail, .editor, .review { grid-template-columns: minmax(0, 1fr); }
   .rail, .editor__side { position: static; }
-  .review__decide { grid-column: 1 / -1; border-left: 0; border-top: 3px solid var(--ink); }
+  .review__decide { border-left: 0; border-top: 3px solid var(--ink); }
   .figures > div { padding: 18px 16px; }
   .figures > div:first-child { padding-left: 24px; }
 }
@@ -963,12 +953,6 @@ button.reward:hover .coin__frames { animation: coin-turn 480ms steps(4); }
 
   .panel__head { padding: 18px 16px 0; }
   .panel__body, .editor .panel, .review__work, .review__decide { padding: 16px; }
-  /* The scene turns into a band across the top: the plate beside the explorer */
-  .review { grid-template-columns: minmax(0, 1fr); }
-  .review__scene { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 16px; min-height: 0; padding-top: 16px; border-right: 0; border-bottom: 3px solid var(--ink); }
-  .review__plate { width: auto; margin: 0 0 14px 16px; }
-  .review__hero { margin-right: 24px; padding-top: 24px; }
-  .review__floor { grid-column: 1 / -1; height: 36px; }
   .loot .btn { flex: 1 1 100%; }
   .rail .panel__head { padding: 16px 16px 0; }
   .rail ol { padding: 8px 16px 12px; }

@@ -8,8 +8,8 @@ import { crewOf, crewSize } from '../../lib/crew';
 import { apiError, bonusFor, plural, pointsFor, SHARES, timeAgo } from '../../lib/format';
 import { SUBMISSION_FORMATS } from '../../lib/submissionFormats';
 import ChallengeIcon from '../../components/ChallengeIcon';
-import { Empty, hue, Loading, Notice, UrgentTag } from '../../components/kit';
-import { CHEST, CHEST_OPEN, Coins, EXPLORERS, Soil, SpinCoin, Sprite, WINNERS } from '../../components/pixel';
+import { Empty, Loading, Meta, Notice, UrgentTag } from '../../components/kit';
+import { CHEST, CHEST_OPEN, Coins, Sprite } from '../../components/pixel';
 
 type Decision = 'approved' | 'rejected';
 
@@ -59,26 +59,12 @@ function ReviewCard({ submission: s, challenge, attempts, onDone }: { submission
 
   return (
     <article className="panel review" aria-label={`${s.challenge?.title ?? 'Deleted challenge'}, by ${name}`}>
-      <div className={`review__scene${won ? ' is-won' : ''}`}>
-        <div className="review__plate">
-          <b>{name}</b>
-          {s.user?.team && <small>{s.user.team}</small>}
-          <small>{timeAgo(s.created_at)}</small>
-          {teamSize > 1 && <small>Team of {teamSize}</small>}
-        </div>
-        <div className="review__hero" aria-hidden>
-          {won && <span className="review__coin"><SpinCoin scale={2} /></span>}
-          <Sprite art={(won ? WINNERS : EXPLORERS)[hue(name)]} scale={5} />
-        </div>
-        <div className="review__floor"><Soil /></div>
-      </div>
-
       <div className="review__work">
         <div className="review__quest">
           {challenge && <ChallengeIcon challenge={challenge} />}
           <div>
             <h2>{s.challenge?.title ?? 'Deleted challenge'}</h2>
-            <p>{s.challenge?.category}{bonus > 0 && <> <UrgentTag /></>}</p>
+            <Meta items={[<b>{name}</b>, s.user?.team, teamSize > 1 && `Team of ${teamSize}`, timeAgo(s.created_at), bonus > 0 && <UrgentTag />]} />
           </div>
         </div>
 
