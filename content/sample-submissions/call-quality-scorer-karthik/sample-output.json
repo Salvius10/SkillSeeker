@@ -1,0 +1,13 @@
+{
+  "call_id": "SAMPLE-001",
+  "scores": {
+    "resolution": 4,
+    "empathy": 3,
+    "compliance": 2,
+    "escalation": 4,
+    "clarity": 4
+  },
+  "out_of": 5,
+  "needs_review": true,
+  "reason": "Low compliance score"
+}

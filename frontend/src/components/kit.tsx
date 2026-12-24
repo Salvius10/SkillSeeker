@@ -7,7 +7,7 @@ import { TabIndicator } from './smoothui';
 // Small pieces shared by every page. Their styles are in index.css.
 
 /** Everyone keeps the same colour, worked out from their name, like a player colour. You are gold. */
-const hue = (name?: string | null) => [...(name ?? '')].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 6;
+export const hue = (name?: string | null) => [...(name ?? '')].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 6;
 
 export function Avatar({ name, me = false, size }: { name?: string | null; me?: boolean; size?: 'sm' | 'lg' }) {
   return <span aria-hidden className={`avatar avatar--c${hue(name)}${me ? ' avatar--me' : ''}${size ? ` avatar--${size}` : ''}`}>{initials(name)}</span>;

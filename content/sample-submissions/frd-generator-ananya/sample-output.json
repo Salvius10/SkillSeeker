@@ -1,0 +1,17 @@
+{
+  "project": "Leave tracker",
+  "requirements": [
+    {
+      "id": "FR-1",
+      "text": "An employee can request leave for a date range."
+    },
+    {
+      "id": "FR-2",
+      "text": "A manager can approve or reject a request."
+    }
+  ],
+  "open_questions": [
+    "Who approves when the manager is away?"
+  ],
+  "duplicates": []
+}

@@ -1,0 +1,14 @@
+{
+  "document": "sample-blood-test",
+  "patient": "[masked]",
+  "values": [
+    {
+      "test": "Haemoglobin",
+      "value": 13.2,
+      "unit": "g/dL",
+      "reference": "12.0-15.5",
+      "page": 1
+    }
+  ],
+  "summary": "Haemoglobin is within the reference range printed on the report."
+}

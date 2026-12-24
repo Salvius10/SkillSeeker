@@ -1,0 +1,15 @@
+{
+  "brief": "Festive savings offer",
+  "outputs": [
+    {
+      "type": "static",
+      "status": "approved",
+      "seconds": 74
+    },
+    {
+      "type": "video",
+      "length_seconds": 20,
+      "status": "needs edit"
+    }
+  ]
+}
